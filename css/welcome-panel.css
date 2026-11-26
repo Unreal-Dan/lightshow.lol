@@ -296,7 +296,8 @@
 }
 
 #welcomePanel .feature-scroll {
-  flex: 1;
+  flex: 1 1 0;
+  height: 0;
   overflow-y: auto;
   padding: 8px 10px;
   min-height: 0;
@@ -320,21 +321,21 @@
   background: #666;
 }
 
-/* ── Feature cards ── */
+/* ── News cards ── */
 #welcomePanel .feature-box {
   background: #252728;
   border: 1px solid #3a3a3a;
   border-left: 3px solid #ff4400;
-  border-radius: 6px;
-  padding: 8px 12px;
-  margin-bottom: 6px;
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  flex-direction: column;
+  gap: 6px;
   transition: border-color 0.25s, box-shadow 0.25s;
   cursor: pointer;
-  font-size: 12.5px;
-  line-height: 1.45;
+  font-size: 13.5px;
+  line-height: 1.5;
   color: #c8c4c0;
 }
 
@@ -353,6 +354,38 @@
   box-shadow: 0 0 10px rgba(255, 68, 0, 0.2);
 }
 
+#welcomePanel .feature-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#welcomePanel .feature-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #f0ece8;
+}
+
+#welcomePanel .feature-date {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: #7d7976;
+  white-space: nowrap;
+}
+
+#welcomePanel .feature-body b {
+  color: #e6e2de;
+}
+
+#welcomePanel .feature-empty {
+  padding: 24px 12px;
+  text-align: center;
+  font-size: 13px;
+  color: #7d7976;
+}
+
 #welcomePanel .feature-badge {
   background: #ff4400;
   color: #fff;
@@ -361,7 +394,6 @@
   padding: 1px 5px;
   border-radius: 3px;
   flex-shrink: 0;
-  margin-top: 1px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }

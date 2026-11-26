@@ -287,6 +287,8 @@ export default class DockManager {
 
     header.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
+      // modal-style panels (welcome) stay put: no drag and no click-to-collapse
+      if (panel.fixedPosition) return;
       if (e.target.closest('.collapse-btn')) return;
       if (e.target.closest('.close-btn')) return;
       if (e.target.closest('button')) return;

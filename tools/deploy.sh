@@ -27,6 +27,7 @@ BUILD_SHA="${GITHUB_SHA:-$(git -C "$REPO_ROOT" rev-parse HEAD)}"
 printf "'%s'\n" "$BUILD_SHA" > "$REPO_ROOT/build.txt"
 
 scripts=(
+  "gen_news_dates.sh"
   "build_css.sh"
   "add_cache_busters.sh"
   "compress_js.sh"

@@ -388,9 +388,25 @@
 #welcomePanel {
   width: min(1050px, calc(100vw - 40px)) !important;
   max-width: none !important;
-  height: calc(100vh - 40px);
+  /* height follows the left column; the news list scrolls to fit it */
+  height: auto;
+  max-height: calc(100vh - 40px);
   display: flex;
   flex-direction: column;
+}
+
+/* modal: fixed in place, so no grab cursor on its titlebar */
+#welcomePanel .panel-header,
+#welcomePanel .panel-header:active {
+  cursor: default;
+}
+
+/* dims the editor while the welcome panel is open */
+.welcome-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 9500;
 }
 
 #welcomePanel > .panel-content {
