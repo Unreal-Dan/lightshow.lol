@@ -1,13 +1,21 @@
 /* WelcomePanel.js */
 import Panel from './Panel.js';
 import { wikiUrl } from './wiki-url.js';
+import Tutorial from './Tutorial.js';
+import { communityUrl } from './community-url.js';
+import { NEWS, DEFAULT_EXPIRE_DAYS } from './news.js';
+import NEWS_DATES from './news-dates.js';
 
-// FNV-1a 32-bit checksum of the whole feature list. Because the welcome
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// FNV-1a 32-bit checksum of the whole news list. Because the welcome
 // "seen" token is derived from the list contents itself, any change to the
-// list (add / edit / reorder a feature) produces a new token, so returning
+// list (add / edit / reorder an entry) produces a new token, so returning
 // users see the welcome panel again without anyone manually bumping a version.
-function featuresChecksum(features) {
-  const str = features.map((f) => `${f.key}|${f.html}`).join('\n');
+// Uses the full list (not just unexpired entries) so an entry expiring on its
+// own does not pop the panel back up.
+function newsChecksum(news) {
+  const str = news.map((n) => `${n.key}|${n.title}|${n.body}`).join('\n');
   let h = 0x811c9dc5;
   for (let i = 0; i < str.length; i += 1) {
     h ^= str.charCodeAt(i);
@@ -16,75 +24,133 @@ function featuresChecksum(features) {
   return ('00000000' + (h >>> 0).toString(16)).slice(-8);
 }
 
-// new entries go at the top so they appear first in the scroll
-const FEATURES = [
-  { key: 'spark-modes-backup', html: '<strong>Spark Modes Backup</strong> — The firmware updates for the Spark will now offer to backup and restore your list of modes.' },
-  { key: 'copy-all-modes', html: '<strong>Copy All Modes</strong> — New context menu option on modes list to copy all modes to the clipboard. Pasting will fit as many as possible without erasing existing ones.' },
-  { key: 'chromadeck-profiles-update', html: '<strong>Chromadeck Profiles & Update Fixes</strong> — New profile selector in Chromadeck Device Controls. Chromadeck firmware updates can now back up and restore all modes.' },
-  { key: 'undo-redo', html: '<strong>Undo & Redo</strong> — Added full undo/redo support across the editor. <b>Ctrl+Z</b> to undo, <b>Ctrl+Y</b> or <b>Ctrl+Shift+Z</b> to redo. Also available from the canvas right-click menu.' },
-  { key: 'vortex-community-overhaul', html: '<strong>Vortex Community Overhaul</strong> — The entirety of Vortex Community has been overhauled and almost every UI has been rewritten or improved.' },
-  { key: 'led-selection-refresh', html: '<strong>Led Select Refresh</strong> — The Led Selection Panel has been refreshed and uses new assets for the device previews' },
-  { key: 'community-browser', html: '<strong>Community Browser Redesign</strong> — The Community Browser panel has been redesigned and includes Patterns and Modes now, still a work in progress.' },
-  { key: 'share-mode-inline', html: '<strong>Share Modes Inline</strong> — Share modes in an overlay panel directly on lightshow.lol without leaving to another tab' },
-  { key: 'vortex-community-migration', html: '<strong>Vortex Community Moved</strong> — The community website vortex.community has been moved to the new home: lightshow.lol/community' },
-  { key: 'welcome-panel', html: '<strong>Improved Welcome Panel</strong> — This panel now tracks which updates you\'ve seen. Click entries to mark them as read. View it again next time to see new updates.' },
-  { key: 'context-menus', html: '<strong>Right-click Context Menus</strong> — Right-click anywhere (canvas, panel, color swatch) for instant copy, paste, share, help, and more.' },
-  { key: 'copy-paste', html: '<strong>Smarter Copy & Paste</strong> — Copy modes, colorsets, or patterns. Paste auto-detects whatever is on your clipboard.' },
-  { key: 'wiki-help', html: '<strong>Inline Wiki Help</strong> — Right-click any panel and select <b>Help</b> to open its wiki page right inside the editor as an overlay popup. No tab-switching!' },
-  { key: 'ios-support', html: '<strong>iOS Mobile Support</strong> — iOS users can now connect to devices using a WebBluetooth-enabled browser from the App Store, like Bluefy.' },
-  { key: 'firefox-ui', html: '<strong>Firefox Support & UI Fixes</strong> — Numerous UI bug fixes across the editor. Firefox now supports WebSerial for device connectivity, and major Firefox-specific bugs have been resolved.' },
-  { key: 'wiki-updates', html: '<strong>Wiki Updates</strong> — Several new wiki pages have been added, many existing pages have been improved and refactored, and all broken links have been cleaned up and fixed.' },
-  { key: 'colorset-controls', html: '<strong>Improved Colorset Generator</strong> — Revamped randomization controls: slider + number for color count, style dropdown, and a brightness slider. Old quick-preset buttons removed in favor of a cleaner layout.' },
-];
+// 'YYYY-MM-DD' -> local Date at midnight, or null
+function parseDay(str) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str || '');
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+}
 
-// storage token tied to the exact contents of the feature list above
-const WELCOME_VERSION = 'showNewWelcome-' + featuresChecksum(FEATURES);
+// News that hasn't expired, newest first, each with a resolved date. Entries
+// with no deploy date yet (local dev) show as today and never expire.
+function activeNews() {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return NEWS
+    .map((n, i) => {
+      const date = parseDay(n.date) || parseDay(NEWS_DATES[n.key]);
+      return { ...n, order: i, dated: !!date, date: date || today };
+    })
+    .filter((n) => !n.dated || today - n.date < (n.expires ?? DEFAULT_EXPIRE_DAYS) * DAY_MS)
+    .sort((a, b) => (b.date - a.date) || (a.order - b.order));
+}
+
+function isoDay(date) {
+  const pad = (v) => String(v).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function formatDay(date) {
+  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+// storage token tied to the exact contents of the news list
+const WELCOME_VERSION = 'showNewWelcome-' + newsChecksum(NEWS);
 
 export default class WelcomePanel extends Panel {
   constructor(editor) {
     const seen = WelcomePanel.getSeen();
 
     let featuresHtml = '';
-    for (const f of FEATURES) {
-      const isSeen = seen.has(f.key);
-      const badgeHtml = isSeen ? '' : '<div class="feature-badge pulse">NEW</div>';
+    for (const n of activeNews()) {
+      const isSeen = seen.has(n.key);
+      const badgeHtml = isSeen ? '' : '<span class="feature-badge pulse">NEW</span>';
       const seenClass = isSeen ? ' seen' : '';
 
       featuresHtml += `
-        <div class="feature-box${seenClass}" data-key="${f.key}">
-          ${badgeHtml}
-          <div>${f.html}</div>
+        <div class="feature-box${seenClass}" data-key="${n.key}">
+          <div class="feature-head">
+            ${badgeHtml}
+            <span class="feature-title">${n.title}</span>
+            <time class="feature-date" datetime="${isoDay(n.date)}">${formatDay(n.date)}</time>
+          </div>
+          <div class="feature-body">${n.body}</div>
         </div>`;
     }
+    if (!featuresHtml) {
+      featuresHtml = '<div class="feature-empty">No recent news. Check back after the next update.</div>';
+    }
+
+    const isMobile = editor.detectMobile();
+    const action = (key, icon, title, desc, tag = 'button', extra = '') => `
+      <${tag} class="welcome-action" data-action="${key}" ${extra}>
+        <span class="welcome-action-icon"><i class="${icon}"></i></span>
+        <span class="welcome-action-text">
+          <span class="welcome-action-title">${title}</span>
+          <span class="welcome-action-desc">${desc}</span>
+        </span>
+        <i class="fa-solid fa-chevron-right welcome-action-chevron"></i>
+      </${tag}>`;
 
     const content = `
-      <h1 class="welcome-title">Welcome to lightshow.lol</h1>
-      <p class="intro-text">Hello! If you found this website then you're likely a flow artist or glover.</p>
-      <p class="intro-text">If you have no idea what that means, then welcome to your first lightshow!</p>
+      <div class="welcome-split">
+        <div class="welcome-left">
+          <div class="welcome-intro">
+            <div class="welcome-heading">
+              <h1 class="welcome-title">Welcome to lightshow.lol</h1>
+              <div class="welcome-leds" aria-hidden="true">${Array.from({ length: 24 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>
+            </div>
+            <p class="intro-text">Design light modes for Vortex gloves and devices, preview them live, then send them straight to your device.</p>
+          </div>
 
-      <div class="features-container">
-        <div class="features-container-title">News & Updates</div>
-        <div class="feature-scroll">
-          ${featuresHtml}
+          <div class="welcome-start">
+            <div class="welcome-section-title">Get started</div>
+            ${action('tutorial', 'fa-solid fa-route', 'Take a tour', 'Step-by-step guides to making and saving modes')}
+            ${action('connect', isMobile ? 'fa-brands fa-bluetooth-b' : 'fa-brands fa-usb', 'Connect a device',
+              isMobile ? 'Pair over Bluetooth to edit its modes' : 'Plug in over USB to edit its modes')}
+            ${action('community', 'fa-solid fa-globe', 'Browse community modes', 'Find and share modes on Vortex Community',
+              'a', `href="${communityUrl('/community')}" target="_blank" rel="noopener"`)}
+            ${isMobile ? '' : action('layout', 'fa-solid fa-table-columns', 'Explore the New Layouts', 'Returning user? Try the new layout feature to float, dock or stack the panels')}
+            ${action('wiki', 'fa-solid fa-book-open', 'Read the guide', 'New here? Start with the getting-started wiki',
+              'a', `href="${wikiUrl(isMobile ? '/lightshow-lol/getting-started-mobile.html' : '/lightshow-lol/getting-started.html')}" target="_blank" rel="noopener"`)}
+          </div>
+
+          <div class="welcome-unread">
+            <span class="welcome-unread-dot"></span>
+            <span class="welcome-unread-text"></span>
+            <button class="welcome-mark-read">Mark all read</button>
+          </div>
+
+          <div class="welcome-footer">
+            <button class="close-welcome-btn">Start creating</button>
+            <label class="checkbox-container">
+              <input type="checkbox" id="doNotShowAgain">
+              <span>Don't show again until the next update</span>
+            </label>
+          </div>
+        </div>
+        <div class="welcome-right">
+          <div class="features-container-title">
+            News & Updates
+            <div class="features-hint">Click an update to mark it as read</div>
+          </div>
+          <div class="feature-scroll">
+            ${featuresHtml}
+          </div>
         </div>
       </div>
-
-      <a href="${wikiUrl('/lightshow-lol/')}" target="_blank" class="wiki-button">
-        <span>See Wiki</span>
-        <span class="arrow">→</span>
-      </a>
-
-      <div class="checkbox-container">
-        <label><input type="checkbox" id="doNotShowAgain"> Do not show again until next update</label>
-      </div>
-
-      <button class="close-welcome-btn">Close</button>
     `;
 
-    super(editor, 'welcomePanel', content, '', { showCloseButton: true });
+    super(editor, 'welcomePanel', content, 'Welcome', { showCloseButton: true });
 
     this.welcomeToken = WELCOME_VERSION;
     this.editor = editor;
+    // acts as a modal popup: the dock manager won't drag it
+    this.fixedPosition = true;
+    this.backdrop = null;
+    this.onResize = () => this.position();
+    this.onKeyDown = (e) => {
+      if (e.key === 'Escape') this.hide();
+    };
   }
 
   static getSeen() {
@@ -116,20 +182,78 @@ export default class WelcomePanel extends Panel {
     }
   }
 
+  markBoxSeen(box) {
+    WelcomePanel.markSeen(box.dataset.key);
+    box.classList.add('seen');
+    const badge = box.querySelector('.feature-badge');
+    if (badge) badge.remove();
+  }
+
+  updateUnread() {
+    const unread = this.panel.querySelectorAll('.feature-box:not(.seen)').length;
+    const row = this.panel.querySelector('.welcome-unread');
+    const text = row.querySelector('.welcome-unread-text');
+    row.classList.toggle('caught-up', unread === 0);
+    // the "click to mark read" hint only matters while something is unread
+    this.panel.querySelector('.features-hint').hidden = unread === 0;
+    text.textContent = unread === 0
+      ? "You're all caught up"
+      : `${unread} new update${unread === 1 ? '' : 's'}`;
+  }
+
+  /**
+   * Close the welcome panel and bring another panel into view: expand it,
+   * raise it if floating (or switch to its tab on mobile) and briefly
+   * highlight it so the user can see where it is.
+   */
+  revealPanel(panel) {
+    if (!panel) return;
+    this.hide();
+    if (this.editor.detectMobile()) {
+      this.editor.setActiveTab(panel.panel.id);
+      return;
+    }
+    if (panel.isCollapsed) panel.toggleCollapse();
+    const dm = this.editor.dockManager;
+    if (dm.panels.get(panel.panel.id)?.floating) {
+      dm._bringFloatingToFront(panel.panel);
+    } else {
+      panel.panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+    panel.panel.classList.remove('panel-attention');
+    void panel.panel.offsetWidth; // restart the animation if re-triggered
+    panel.panel.classList.add('panel-attention');
+    setTimeout(() => panel.panel.classList.remove('panel-attention'), 1600);
+  }
+
   initialize() {
-    const boxes = this.panel.querySelectorAll('.feature-box:not(.seen)');
-
-    for (const box of boxes) {
-      const key = box.dataset.key;
-
+    for (const box of this.panel.querySelectorAll('.feature-box:not(.seen)')) {
       box.addEventListener('click', () => {
-        WelcomePanel.markSeen(key);
-        box.classList.add('seen');
-
-        const badge = box.querySelector('.feature-badge');
-        if (badge) badge.remove();
+        if (box.classList.contains('seen')) return;
+        this.markBoxSeen(box);
+        this.updateUnread();
       });
     }
+
+    this.panel.querySelector('.welcome-mark-read').addEventListener('click', () => {
+      for (const box of this.panel.querySelectorAll('.feature-box:not(.seen)')) this.markBoxSeen(box);
+      this.updateUnread();
+    });
+    this.updateUnread();
+
+    // Quick-start actions (the wiki and community entries are plain links)
+    this.panel.querySelector('[data-action="tutorial"]').addEventListener('click', () => {
+      this.hide();
+      if (!this.editor.tutorial) this.editor.tutorial = new Tutorial(this.editor);
+      this.editor.tutorial.start();
+    });
+    this.panel.querySelector('[data-action="connect"]').addEventListener('click', () => {
+      this.hide();
+      this.editor.devicePanel.connectDevice();
+    });
+    this.panel.querySelector('[data-action="layout"]')?.addEventListener('click', () => {
+      this.revealPanel(this.editor.layoutPanel);
+    });
 
     this.scrollEl = this.panel.querySelector('.feature-scroll');
     this.startAutoScroll();
@@ -148,16 +272,82 @@ export default class WelcomePanel extends Panel {
 
     const doNotShowCheckbox = this.panel.querySelector('#doNotShowAgain');
 
+    const stored = localStorage.getItem(this.welcomeToken);
+    if (stored !== null) {
+      doNotShowCheckbox.checked = stored === 'false';
+    }
+
     doNotShowCheckbox.addEventListener('change', (event) => {
       localStorage.setItem(this.welcomeToken, (!event.target.checked).toString());
     });
 
     const showWelcome = localStorage.getItem(this.welcomeToken) !== 'false';
-    if (!showWelcome) this.hide();
+    if (showWelcome && !this.editor.detectMobile()) {
+      this.show();
+    } else if (!showWelcome) {
+      this.hide();
+    }
 
     if (this.editor.detectMobile()) {
       this.panel.querySelector('.checkbox-container').style.display = 'none';
     }
+  }
+
+  // The welcome panel never collapses: clicking its titlebar (which the dock
+  // manager treats as a collapse toggle) would just blank the content while
+  // the panel kept its size. Forcing "expanded" here covers header clicks,
+  // layout restores and overflow auto-collapse alike.
+  setCollapsed(collapsed, instant = false) {
+    super.setCollapsed(false, instant);
+  }
+
+  show() {
+    super.show();
+    if (this.editor.detectMobile()) return;
+    this.position();
+    this.showBackdrop();
+  }
+
+  hide() {
+    super.hide();
+    this.hideBackdrop();
+  }
+
+  /** Place the panel centered horizontally and a bit above vertical center. */
+  position() {
+    const dm = this.editor.dockManager;
+    const x = Math.max(10, (window.innerWidth - 1050) / 2);
+    // float it once so it has its real size, then re-place it: its height
+    // follows the content, so it isn't known upfront. 35% of the free space
+    // goes above the panel.
+    dm.floatPanel(this.id, x, 20);
+    this.panel.style.width = '';
+    const y = Math.max(20, (window.innerHeight - this.panel.offsetHeight) * 0.35);
+    dm.floatPanel(this.id, x, y);
+    this.panel.style.width = '';
+    // above other panels and the dimmed backdrop, below context menus,
+    // notifications and the wiki help popup
+    this.panel.style.zIndex = '9600';
+  }
+
+  /**
+   * Dim the editor behind the panel. Unlike other modals, clicking the dimmed
+   * area does NOT close it: the welcome panel is dismissed deliberately.
+   */
+  showBackdrop() {
+    if (!this.backdrop) {
+      this.backdrop = document.createElement('div');
+      this.backdrop.className = 'welcome-backdrop';
+    }
+    document.body.appendChild(this.backdrop);
+    window.addEventListener('resize', this.onResize);
+    document.addEventListener('keydown', this.onKeyDown);
+  }
+
+  hideBackdrop() {
+    this.backdrop?.remove();
+    window.removeEventListener('resize', this.onResize);
+    document.removeEventListener('keydown', this.onKeyDown);
   }
 
   applyMobileLayout() {

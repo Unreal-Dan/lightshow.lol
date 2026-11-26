@@ -108,6 +108,11 @@ class Notification {
     Notification.createNotification(message, 'failure', duration);
     console.log('[Notif] Failure:', message);
   }
+
+  static warning(message, duration = 4000) {
+    Notification.createNotification(message, 'warning', duration);
+    console.log('[Notif] Warning:', message);
+  }
 }
 
 export default Notification;
