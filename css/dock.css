@@ -397,8 +397,10 @@
 
 /* modal: fixed in place, so no grab cursor on its titlebar */
 #welcomePanel .panel-header,
+#welcomePanel .panel-header:hover,
 #welcomePanel .panel-header:active {
   cursor: default;
+  background: #1e2022;
 }
 
 /* dims the editor while the welcome panel is open */

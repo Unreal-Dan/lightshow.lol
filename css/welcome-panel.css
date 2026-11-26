@@ -231,24 +231,29 @@
 
 #welcomePanel .close-welcome-btn {
   width: 100%;
-  padding: 12px 22px;
+  padding: 11px 22px;
   font-size: 15px;
   font-weight: 700;
-  color: #fff;
-  background: linear-gradient(135deg, #ff5500, #ff8a00);
-  border: none;
+  color: #ff8a33;
+  background: #222426;
+  border: 1px solid #ff6a13;
   border-radius: 10px;
   cursor: pointer;
-  transition: filter 0.15s, transform 0.15s;
+  transition: background 0.15s, color 0.15s;
 }
 
 #welcomePanel .close-welcome-btn:hover {
-  filter: brightness(1.1);
-  transform: translateY(-1px);
+  background: rgba(255, 106, 19, 0.14);
+  color: #ffa25c;
 }
 
 #welcomePanel .close-welcome-btn:active {
-  transform: translateY(1px);
+  background: rgba(255, 106, 19, 0.22);
+}
+
+#welcomePanel .close-welcome-btn:focus-visible {
+  outline: 2px solid #ff8a33;
+  outline-offset: 2px;
 }
 
 #welcomePanel .checkbox-container {
@@ -293,6 +298,18 @@
   letter-spacing: 1px;
   border-bottom: 1px solid #3a3a3a;
   flex-shrink: 0;
+}
+
+#welcomePanel .features-hint {
+  margin-top: 3px;
+  font-size: 11.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: #8f8b88;
+}
+
+#welcomePanel .features-hint[hidden] {
+  display: none;
 }
 
 #welcomePanel .feature-scroll {

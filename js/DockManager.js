@@ -259,6 +259,9 @@ export default class DockManager {
     if (!panel.panel._dockFrontBound) {
       panel.panel._dockFrontBound = true;
       panel.panel.addEventListener('mousedown', () => {
+        // modal-style panels (welcome) keep their own fixed z-index above
+        // their backdrop; re-stacking them would drop them under it
+        if (panel.fixedPosition) return;
         if (this.panels.get(id)?.floating) this._bringFloatingToFront(panel.panel);
       });
     }

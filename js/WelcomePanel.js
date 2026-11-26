@@ -129,7 +129,10 @@ export default class WelcomePanel extends Panel {
           </div>
         </div>
         <div class="welcome-right">
-          <div class="features-container-title">News & Updates</div>
+          <div class="features-container-title">
+            News & Updates
+            <div class="features-hint">Click an update to mark it as read</div>
+          </div>
           <div class="feature-scroll">
             ${featuresHtml}
           </div>
@@ -191,6 +194,8 @@ export default class WelcomePanel extends Panel {
     const row = this.panel.querySelector('.welcome-unread');
     const text = row.querySelector('.welcome-unread-text');
     row.classList.toggle('caught-up', unread === 0);
+    // the "click to mark read" hint only matters while something is unread
+    this.panel.querySelector('.features-hint').hidden = unread === 0;
     text.textContent = unread === 0
       ? "You're all caught up"
       : `${unread} new update${unread === 1 ? '' : 's'}`;
@@ -325,12 +330,14 @@ export default class WelcomePanel extends Panel {
     this.panel.style.zIndex = '9600';
   }
 
-  /** Dim the editor behind the panel; clicking the dimmed area closes it. */
+  /**
+   * Dim the editor behind the panel. Unlike other modals, clicking the dimmed
+   * area does NOT close it: the welcome panel is dismissed deliberately.
+   */
   showBackdrop() {
     if (!this.backdrop) {
       this.backdrop = document.createElement('div');
       this.backdrop.className = 'welcome-backdrop';
-      this.backdrop.addEventListener('click', () => this.hide());
     }
     document.body.appendChild(this.backdrop);
     window.addEventListener('resize', this.onResize);

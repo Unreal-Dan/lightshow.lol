@@ -566,6 +566,40 @@ export default class VortexEditor {
     document.head.appendChild(link);
   }
 
+  /**
+   * Desktop only: warn when the browser gives the editor too little room.
+   * Browsers don't expose the page zoom level (devicePixelRatio mixes zoom
+   * with OS display scaling, so it false-alarms on Retina / scaled screens),
+   * but the CSS-pixel viewport is what actually matters: zooming in, a small
+   * window and heavy OS scaling all shrink it the same way. Checks on load,
+   * then again whenever a resize settles into "too small" from "fine".
+   */
+  watchViewportSize() {
+    if (this.detectMobile()) return;
+    const MIN_W = 1200;
+    const MIN_H = 600;
+    const tooSmall = () => window.innerWidth < MIN_W || window.innerHeight < MIN_H;
+    const warn = () => Notification.warning(
+      'Your browser window is small for the editor, so panels may overlap. '
+      + 'If the page is zoomed in, press Ctrl/Cmd + 0 to reset the zoom, or make the window bigger.',
+      10000);
+
+    let wasSmall = tooSmall();
+    if (wasSmall) warn();
+
+    let timer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(timer);
+      // wait for the resize / zoom to settle so dragging a window edge
+      // doesn't spam notifications
+      timer = setTimeout(() => {
+        const small = tooSmall();
+        if (small && !wasSmall) warn();
+        wasSmall = small;
+      }, 1000);
+    });
+  }
+
   detectMobile() {
     // isMobile is used to manage layout so we use seperate var here to
     // prevent regex'ing the userAgent over and over
@@ -939,6 +973,7 @@ async function boot() {
     const vortexLib = await VortexLib();
     const vortexEditor = new VortexEditor(vortexLib);
     await vortexEditor.initialize();
+    vortexEditor.watchViewportSize();
   } catch (error) {
     console.error('Error initializing Vortex:', error);
   }

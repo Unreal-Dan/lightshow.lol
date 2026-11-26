@@ -16,35 +16,38 @@
 export const DEFAULT_EXPIRE_DAYS = 60;
 
 export const NEWS = [
+  // workspace: docking -> stacking -> saving the arrangement
   {
     key: 'dock-system',
     title: 'Dockable Panels',
-    body: 'Drag any panel by its header to dock it on the left, right or bottom edge of the screen, or drop it anywhere to float it. Docks can be resized by dragging their edges.',
+    body: 'Drag a panel by its header to dock it to the left or right side, or drop it anywhere to float it. Floating panels snap into line with each other and the screen edges.',
   },
   {
     key: 'panel-stacks',
     title: 'Panel Stacks',
-    body: 'Floating panels snap together into stacks that move as one. Drag a panel near the top or bottom of another to stack it, and drag it away to break it off.',
+    body: 'Floating panels snap together into stacks that move as one. Drag a panel away to break it off.',
   },
   {
     key: 'layouts',
     title: 'Save & Switch Layouts',
-    body: 'The new <b>Layout</b> panel lets you save your own panel arrangements and switch between them in one click. Export a layout to a file to share it, import one from a friend, or start from a built-in preset.',
+    body: 'Your panel layout is now remembered between visits. Save arrangements in the new <b>Layout</b> panel and switch between them in one click, share them by export and import, or start from a preset.',
+  },
+  // getting started
+  {
+    key: 'welcome-refresh',
+    title: 'New Welcome Panel',
+    body: 'Quick links to take a tour, connect a device or browse community modes, plus dated news that clears out as it gets old.',
   },
   {
     key: 'guided-tours',
     title: 'Guided Tours',
-    body: 'Step-by-step tours walk you through making a mode, editing the modes on your device and Chromalinking a Duo. Start one from <b>Take a tour</b> on this panel.',
+    body: 'Step-by-step tours for making a mode, editing your device\'s modes and Chromalinking a Duo. Start one from <b>Take a tour</b>.',
   },
+  // editor tools
   {
     key: 'color-picker-refresh',
     title: 'Refreshed Color Picker',
-    body: 'The color picker has a cleaner layout, smoother dragging, and a new row of your recently picked colors so you can reuse them quickly.',
-  },
-  {
-    key: 'welcome-refresh',
-    title: 'New Welcome Panel',
-    body: 'Quick-start actions to take a tour, connect a device or browse community modes, plus dated news that clears itself out as it gets old.',
+    body: 'A cleaner layout and a row of your recently picked colors.',
   },
 ];
 
