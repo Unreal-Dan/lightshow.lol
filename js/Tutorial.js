@@ -14,12 +14,12 @@ const AUTO_ADVANCE_MS = 700;
 const TOURS = {
   make: {
     icon: 'fa-solid fa-wand-magic-sparkles',
-    title: 'Make a mode',
+    title: 'Make a Mode',
     desc: 'Design a mode from scratch. No device needed.',
   },
   device: {
     icon: 'fa-brands fa-usb',
-    title: 'Edit your device\'s modes',
+    title: 'Edit a Device\'s Modes',
     desc: 'Connect a device, load its modes, edit them and save them back.',
   },
   chromalink: {
@@ -28,6 +28,10 @@ const TOURS = {
     desc: 'Use a Chromadeck and the Chromalink to edit a Duo\'s modes.',
   },
 };
+
+// step text helper: each argument becomes its own short paragraph
+// (falsy ones are skipped, so a sentence can be included conditionally)
+const paras = (...ps) => ps.filter(Boolean).map((s) => `<p>${s}</p>`).join('');
 
 export default class Tutorial {
   constructor(editor) {
@@ -80,11 +84,7 @@ export default class Tutorial {
 
   get pickerOpen() {
     const p = this.editor.colorPickerPanel;
-    return !!p && p.isVisible && !this.isMobile;
-  }
-
-  get isMobile() {
-    return this.editor.detectMobile();
+    return !!p && p.isVisible;
   }
 
   // ── steps ──
@@ -93,38 +93,46 @@ export default class Tutorial {
   // clicks, events, optional }. title/text/target may be functions so they
   // can change while the step is open (e.g. once a device connects).
 
-  get usb() {
-    return this.isMobile ? 'pair it over Bluetooth' : 'plug it in over USB';
-  }
-
-  // every tour opens by explaining the panels that frame the editor
-  introSteps(intro) {
+  // every tour opens with an intro card; the entry-level tour (Make a Mode)
+  // also explains the panels that frame the editor, which the others skip
+  // since they point users to that tour first
+  introSteps(intro, { panels = true } = {}) {
     const ed = this.editor;
+    const card = { title: () => TOURS[this.tourKey].title, text: () => intro };
+    if (!panels) return [card];
     return [
-      { title: () => TOURS[this.tourKey].title, text: () => intro },
+      card,
       {
-        title: 'The preview and Animation panel',
+        title: 'The preview and Animation Panel',
         panel: () => ed.animationPanel,
         target: () => '#animationPanel',
-        text: () => 'The lights in the middle of the screen are a live preview of the selected mode. '
-          + 'The <b>Animation</b> panel only changes how that preview is drawn: speed, trail length, dot size, '
-          + 'and the shape it traces (circle, heart, box...). None of it is saved to your device.',
+        text: () => paras(
+          'A preview of the currently selected mode is animated in the middle of the screen.',
+          'The <b>Animation Panel</b> adjusts how the preview is animated, for example: speed, trail, dot size and shape.',
+          'The Animation settings are only for the visualization on the screen, not the device.',
+        ),
       },
       {
         title: 'Arrange your workspace',
         panel: () => ed.layoutPanel,
         target: () => '#layoutPanel',
-        text: () => 'The <b>Layout</b> panel picks how the editor panels are arranged: floating, docked to the '
-          + 'sides or stacked. You can also drag any panel by its header to move or dock it, then save your '
-          + 'arrangement as a custom layout.',
+        text: () => paras(
+          'The <b>Layout Panel</b> manages the workspace, drag any panel by its header to move it around.',
+          'Panels can be docked on the sides of the workspace or below other panels.',
+          'Select from various panel layout presets, then Save, Export, or Import your custom panel arrangements.',
+        ),
       },
       {
         title: 'Help & About',
         panel: () => ed.aboutPanel,
         target: () => '#aboutPanel',
-        text: () => '<b>Wiki</b> opens the full guide, <b>Community</b> opens the site where people share modes, '
-          + 'and <b>Welcome</b> brings back the welcome panel and these tours. '
-          + 'You can also right-click any panel and choose <b>Help</b> to read about just that panel.',
+        text: () => paras(
+          '<b>Wiki</b> opens the full guide.',
+          '<b>Community</b> opens the mode and pattern sharing database.',
+          '<b>Github</b> opens the source code repository for Vortex Engine.',
+          '<b>Welcome</b> brings back the <b>Welcome Panel</b> and these tours.',
+          'Right-click any panel and choose <b>Help</b> to read about that panel.',
+        ),
       },
     ];
   }
@@ -135,15 +143,19 @@ export default class Tutorial {
       title: 'Pick your device',
       panel: () => ed.devicePanel,
       target: () => '#deviceTypeContainer',
-      text: () => 'Choose which device to design for from this list. The preview switches to that device\'s '
-        + 'LEDs. No device needs to be plugged in for this.',
+      text: () => paras(
+        'Pick a device with the <b>Device Controls Panel</b> to build modes for that device.',
+        'Selecting a device changes the preview animation and led selection options to represent the leds of that device.',
+        'Nothing needs to be plugged in to select a Device.',
+        'The USB button connects a device that is plugged into the PC, but that won\'t be covered in this tour.',
+      ),
       require: () => this.hasDevice,
       requireHint: 'Pick a device to continue',
       done: () => this.hasDevice,
     };
   }
 
-  connectStep({ title = 'Connect your device', device = null, text } = {}) {
+  connectStep({ title = 'Connect a device', device = null, text } = {}) {
     const ed = this.editor;
     const ok = () => this.isConnected && (!device || ed.vortexPort.name === device);
     return {
@@ -152,8 +164,11 @@ export default class Tutorial {
       target: () => '#connectDeviceButton',
       text: () => (ok()
         ? `Your <b>${ed.vortexPort.name || ed.devicePanel.selectedDevice}</b> is connected.`
-        : text || `Turn your device on, click the connect button and ${this.usb}. `
-          + 'Your browser will ask which device to use.'),
+        : text || paras(
+          `Turn your device on and plug it in over USB.`,
+          'Click the connect button.',
+          'Your browser will ask which device to use.',
+        )),
       require: ok,
       requireHint: `Connect ${device ? `a ${device}` : 'a device'} to continue`,
       done: ok,
@@ -166,27 +181,33 @@ export default class Tutorial {
       title: 'Load the modes',
       panel: () => ed.modesPanel,
       target: () => '#pullFromDeviceButton',
-      text: () => `Click <b>Load Modes from Device</b> to bring the modes on your ${what} into the Modes List, `
-        + 'so you can edit them here.',
+      text: () => paras(
+        `Now the modes on your ${what} need to be loaded into the <b>Modes List</b> of the editor.`,
+        'Click <b>Load Modes from Device</b>.',
+      ),
       clicks: '#pullFromDeviceButton',
       done: () => this.flags.clicked,
     };
   }
 
-  editSteps() {
+  // ledTutorial: walk through every way of selecting LEDs (Make a Mode), or
+  // just one step that points back to that tour (tours that follow it)
+  editSteps({ ledTutorial = true } = {}) {
     const ed = this.editor;
     return [
       {
         title: 'Select a mode',
         panel: () => ed.modesPanel,
         target: () => '#modesListContainer',
-        text: () => 'Click a mode in the list to edit it. The selected mode plays in the preview, '
-          + 'and every change from here on applies to it.',
+        text: () => paras(
+          'Now that the modes have been loaded into the editor, select one to edit.',
+          '<b>Click a mode</b> in the list to make changes to it.',
+        ),
         clicks: '#modesListContainer .mode-entry',
         done: () => this.flags.clicked,
       },
-      // ── LED selection, one hands-on step per technique ──
-      ...this.ledSteps(),
+      // ── LED selection ──
+      ...(ledTutorial ? this.ledSteps() : [this.ledBriefStep()]),
       {
         title: 'Change the colors',
         panel: () => ed.colorsetPanel,
@@ -197,23 +218,31 @@ export default class Tutorial {
         require: () => !this.pickerOpen,
         requireHint: 'Close the color picker to continue',
         text: () => (this.pickerOpen
-          ? 'Drag in the square and the hue bar or ring, or type a value, to change this color. '
-            + 'Every <span class="tutorial-led yellow"></span><b>selected</b> LED gets the change as you go. '
-            + 'Colors you pick are kept under <b>Recent</b> so you can reuse them. Close the picker (<b>×</b>) when you\'re happy to continue.'
-          : 'This is the colorset: the colors the pattern cycles through. It shows the '
-          + '<span class="tutorial-led green"></span><b>source</b> LED\'s colors, and a change goes to every '
-          + '<span class="tutorial-led yellow"></span><b>selected</b> LED too, giving them a copy of the source\'s colors. '
-          + 'Click a color to change it, click <b>+</b> to add one, or click the <b>down arrow</b> under the colors to open the random generator. '
-          + 'Click <b>Next</b> when you like it.'),
+          ? paras(
+            'Drag in the square or the hue bar, or type a value.',
+            'Every <span class="tutorial-led yellow"></span><b>selected</b> LED changes as you go.',
+            'Dark colors will appear much different on the LEDs than they look on the preview, black is OFF on an LED but not on a screen.',
+            'Close the picker (<b>×</b>) to continue.',
+          )
+          : paras(
+            'This is the colorset for the <span class="tutorial-led green"></span><b>source</b> led, the pattern will cycle through these colors.',
+            'Changes here are applied to every <span class="tutorial-led yellow"></span><b>selected</b> LED.',
+            '<b>Click a color</b> to change it, or <b>+</b> to add a new color to the set (max 8).',
+            'The <b>down arrow</b> under the colors opens the random generator.',
+            'Add, edit or remove colors till satisfied then click <b>Next</b> to continue reading.',
+          )),
       },
       {
         title: 'Pick a pattern',
         panel: () => ed.patternPanel,
         target: () => '#patternDropdownContainer',
-        text: () => 'The pattern decides how the colors blink, strobe and blend. Pick one from the list and watch the preview; '
-          + 'it goes to the <span class="tutorial-led green"></span><b>source</b> and every '
-          + '<span class="tutorial-led yellow"></span><b>selected</b> LED. '
-          + 'The built-in patterns are usually all you need; fine-tuning their timing under the arrow is an optional, advanced extra.',
+        text: () => paras(
+          'The pattern decides how the colors blink, strobe and blend.',
+          'Pick one from the list and watch the preview.',
+          'It applies to the <span class="tutorial-led green"></span><b>source</b> and every '
+            + '<span class="tutorial-led yellow"></span><b>selected</b> LED.',
+          'The arrow below opens timing controls. They\'re optional and advanced.',
+        ),
         events: ['patternChange'],
         done: () => this.flags.event,
       },
@@ -224,13 +253,16 @@ export default class Tutorial {
         // follow the "made for a different device" prompt when it opens
         target: () => (this.convertOpen ? '#modal_conversion .modal-content' : '#communityBrowserPanel'),
         text: () => (this.convertOpen
-          ? 'This mode was made for a different device, so choose how to load it:'
-            + '<ul><li><b>Switch</b> changes your selected device to the one it was made for, so you see it exactly as made.</li>'
-            + '<li><b>Convert</b> keeps your selected device and adapts the mode to run on it.</li></ul>'
-          : 'Want ideas? Click any mode here to load it into the selected mode. Modes made for '
-            + 'any device work: one made on a different device is converted to run on your selected device. '
-            + 'The device filter buttons narrow the list if you only want modes from one. '
-            + 'Right-click one to add it as a new mode instead. This step is optional, click <b>Next</b> to skip.'),
+          ? paras('This mode was made for a different device. Choose how to load it:')
+            + '<ul><li><b>Switch</b> changes to its device, so you see it exactly as made.</li>'
+            + '<li><b>Convert</b> keeps your device and adapts the mode to it.</li></ul>'
+          : paras(
+            'Want ideas? Click any mode here to load it as the current mode.',
+            'Modes from any device work. They\'re automatically converted to fit the selected device.',
+            'Use the device filter buttons to narrow the list.',
+            'Right-click a mode to add it as a new mode instead.',
+            'This step is optional. Click <b>Next</b> to skip.',
+          )),
         clicks: '#communityBrowserPanel .vcb-entry',
         require: () => !this.convertOpen,
         requireHint: 'Choose Switch or Convert to continue',
@@ -244,6 +276,29 @@ export default class Tutorial {
   // LEDs. Every step needs its action done before Next unlocks. A mode with
   // a multi-LED pattern can't have single LEDs picked, so it gets one
   // explanation step instead.
+  // a single LED step for tours that come after Make a Mode
+  ledBriefStep() {
+    const ed = this.editor;
+    const multi = () => {
+      try { return ed.ledSelectPanel.isCurModeMultiLed(); } catch { return false; }
+    };
+    return {
+      title: 'Select LEDs',
+      panel: () => ed.ledSelectPanel,
+      target: () => '#ledSelectPanel',
+      text: () => (multi()
+        ? paras(
+          'This mode uses a <b>multi-LED</b> pattern, so it plays across all LEDs together.',
+          `Either change the pattern to a single-led pattern, go back and select a different mode, or proceed with the multi-led mode and edit the colors.`,
+        )
+        : paras(
+          'Select the LEDs you want to edit.',
+          'The <b>Make a Mode</b> tour covers the different ways of selecting LEDs.',
+          'Click <b>Next</b> when you\'re ready.',
+        )),
+    };
+  }
+
   ledSteps() {
     const ed = this.editor;
     const multi = () => {
@@ -264,51 +319,67 @@ export default class Tutorial {
         ...base,
         title: 'Choose LEDs',
         when: single,
-        text: () => 'Every LED can have its own colors and pattern. Here you pick which LEDs to edit; '
-          + 'the next steps change their colors and pattern.'
-          + `<ul><li>${green}<b>Source</b>: the Colorset and Pattern panels show this LED\'s colors and pattern.</li>`
-          + `<li>${yellow}<b>Selected</b>: LEDs that get the same changes as the source.</li></ul>`
-          + 'Next, try each way of selecting.',
+        text: () => paras(
+          'Every LED can have its own colors and pattern.',
+          'Here you pick which LEDs to edit.',
+        )
+          + `<ul><li>${green}<b>Source</b>: the LED whose colors and pattern are shown.</li>`
+          + `<li>${yellow}<b>Selected</b>: LEDs that get the same changes.</li></ul>`
+          + paras('Next, try each way of selecting.'),
       },
       step({
         title: 'Deselect everything',
-        text: () => '<b>Click empty space</b> around the device, anywhere that isn\'t an LED, to deselect every LED. '
-          + 'The <b>None</b> button does the same.',
+        text: () => paras(
+          '<b>Click empty space</b> around the device to deselect every LED.',
+          'The <b>None</b> button does the same.',
+        ),
         requireHint: 'Deselect all LEDs to continue',
         done: () => this._ledCount() === 0,
       }),
       step({
         title: 'Select one LED',
-        text: () => `<b>Click any LED.</b> It turns ${green}<b>green</b>: it\'s now the source, and the only LED you\'re editing.`,
+        text: () => paras(
+          `The main selected led is called the <b>source led</b>, the colorset and pattern panels in the next steps will always show the colorset and pattern of the <b>source led</b>.`,
+          `<b>Click any LED</b> and it will become the source led and turn ${green}<b>green</b>.`,
+        ),
         requireHint: () => (this._ledCount() > 1 ? 'Click just one LED' : 'Click an LED to continue'),
         done: () => !!g() && this._ledCount() === 1,
       }),
       step({
         title: 'Drag a box',
-        text: () => '<b>Press and drag</b> across the device to draw a box. Every LED inside it is selected: '
-          + `the first one becomes the ${green}source and the rest turn ${yellow}<b>yellow</b>.`,
+        text: () => paras(
+          'Multiple leds can be selected at once, one way is with a selection box.',
+          `The first selected led is always the ${green}source led, the rest are selected leds that appear ${yellow}<b>yellow</b>.`,
+          '<b>Press and drag</b> across the device to draw a box, every LED inside the selection box will be selected.',
+        ),
         requireHint: 'Drag a box over two or more LEDs',
         done: () => !!g() && g().drag && this._ledCount() >= 2,
       }),
       step({
         title: 'Add LEDs with Shift',
-        text: () => 'Hold <b>Shift</b> and click an LED that isn\'t selected to add it without losing the others. '
-          + 'Shift + drag adds a whole box.',
+        text: () => paras(
+          'Another way to select multiple leds is by holding shift to add more selections while the other leds stay selected.',
+          'Hold <b>Shift</b> and click an unselected LED to add it. Alternatively, shift + drag will add a whole box.',
+        ),
         requireHint: 'Shift + click an unselected LED',
         done: () => !!g() && g().shift && this._ledCount() > g().before,
       }),
       step({
         title: 'Remove LEDs with Ctrl',
-        text: () => 'Hold <b>Ctrl</b> and click a selected LED to remove it from the selection. '
-          + 'Ctrl + drag removes a whole box.',
+        text: () => paras(
+          'Leds can also be removed from the selection with Ctrl.',
+          'Hold <b>Ctrl</b> and click a selected LED to remove it, or Ctrl + drag to remove a whole box.',
+        ),
         requireHint: () => (this._ledCount() === 0 ? 'Keep at least one LED selected' : 'Ctrl + click a selected LED'),
         done: () => !!g() && g().ctrl && this._ledCount() < g().before && this._ledCount() > 0,
       }),
       step({
         title: 'Choose the source',
-        text: () => `Click a ${yellow}<b>yellow</b> LED that\'s already selected. It becomes the ${green}source, `
-          + 'so the Colorset and Pattern panels show its colors and pattern, and the rest stay selected. '
-          + 'You can also use <b>All</b>, <b>Invert</b>, <b>Evens</b> and <b>Odds</b> at any time.',
+        text: () => paras(
+          `While leds are ${yellow}selected they can be clicked to change the ${green}source led`,
+          `The <b>Colorset Panel</b> and <b>Pattern Panel</b> always show the colorset and pattern of the ${green}source led.`,
+          `Click a ${yellow}<b>yellow</b> LED to change it to the source while the rest stay selected`,
+        ),
         requireHint: () => (this._ledCount() < 2 ? 'Shift + click to select two or more LEDs first' : 'Click a yellow LED'),
         done: () => !!g() && !g().drag && this._ledCount() >= 2 && this._ledCount() === g().before
           && this._mainLed() !== g().main,
@@ -317,9 +388,12 @@ export default class Tutorial {
         ...base,
         title: 'Choose LEDs',
         when: multi,
-        text: () => 'This mode uses a <b>multi-LED</b> pattern, which plays across all of the LEDs together, so every LED '
-          + `shows as the ${green}source and single LEDs can't be picked. Click <b>Next</b>; you'll change the colors `
-          + 'and pattern for the whole device. Pick a single-LED pattern in the Pattern step to choose LEDs one by one.',
+        text: () => paras(
+          'This mode uses a <b>multi-LED</b> pattern. It plays across all LEDs together.',
+          `Every LED shows as the ${green}source. Single LEDs can't be picked.`,
+          'Click <b>Next</b> to edit the whole device.',
+          'To pick LEDs one by one, choose a single-LED pattern in the Pattern step.',
+        ),
       },
     ];
   }
@@ -330,8 +404,11 @@ export default class Tutorial {
       title: `Save to your ${what}`,
       panel: () => ed.modesPanel,
       target: () => '#pushToDeviceButton',
-      text: () => `Click <b>Save Modes to Device</b> to send the whole Modes List to your ${what}. `
-        + 'This replaces the modes that were on it.',
+      text: () => paras(
+        `Next you can upload the modes back to your ${what}.`,
+        `Click <b>Save Modes to Device</b> to send the <b>Modes List</b> back to the device.`,
+        'This replaces the modes that previously stored on it.',
+      ),
       clicks: '#pushToDeviceButton',
       done: () => this.flags.clicked,
     };
@@ -341,76 +418,100 @@ export default class Tutorial {
     const ed = this.editor;
     if (key === 'make') {
       return [
-        ...this.introSteps('Learn the editor by making a mode from scratch. You don\'t need a device for this one. '
-          + 'Each step moves on once you do it, or use <b>Next</b> to skip ahead.'),
+        ...this.introSteps(paras(
+          'Learn to make a mode from scratch by following these steps.',
+          'Complete the action to proceed to the next step, alternatively press <b>Next</b> to manually skip ahead.',
+        )),
         this.pickDeviceStep(),
         {
           title: 'Create a mode',
           panel: () => ed.modesPanel,
           target: () => '#addModeButton',
-          text: () => 'Click <b>+</b> to add a new mode. Each mode is one light show your device can switch between.'
-            + (this.numModes > 0 ? ' Already have modes? Just click <b>Next</b>.' : ''),
+          text: () => paras(
+            'See the list of modes currently loaded into the editor in the <b>Modes List Panel</b>.',
+            'Click <b>+</b> to add a new mode to the list.',
+            'Each mode is one lightshow your device can display.',
+            this.numModes > 0 && 'Already have modes? Just click <b>Next</b>.',
+          ),
           clicks: '#addModeButton',
           done: () => this.flags.clicked,
         },
         ...this.editSteps(),
         {
           title: 'You made a mode',
-          text: () => 'That\'s the whole loop: select a mode, choose LEDs, then set colors and a pattern. '
-            + 'When you have your device handy, take the <b>Edit your device\'s modes</b> tour to save modes onto it.',
+          text: () => paras(
+            'That\'s the whole loop: select a mode, choose LEDs, set colors and a pattern.',
+            'Have your device handy?',
+            'Take the <b>Edit a Device\'s Modes</b> tour next to learn about saving modes to a device.',
+          ),
         },
       ];
     }
     if (key === 'device') {
       return [
-        ...this.introSteps('Connect your device, load the modes on it, change them and save them back. '
-          + 'Have your device and its cable ready. Each step moves on once you do it.'),
+        ...this.introSteps(paras(
+          `If you haven't already, follow the <b>Make a Mode</b> tour first.`,
+          'Learn to connect a device, load its modes, edit them, then save them back or share them with the community.',
+          'Have your device and a USB cable ready.',
+        ), { panels: false }),
         this.connectStep(),
         this.pullStep(),
-        ...this.editSteps(),
+        ...this.editSteps({ ledTutorial: false }),
         this.pushStep(),
         {
           title: 'You\'re all set',
-          text: () => 'Your device now has your edited modes. Keep tweaking and save again any time. '
-            + 'Check <b>Device Updates</b> now and then for new firmware.',
+          text: () => paras(
+            'Your device now has your edited modes.',
+            'Keep tweaking and save again any time.',
+            'Check <b>Device Updates</b> now and then for new firmware.',
+          ),
         },
       ];
     }
     // chromalink
     return [
-      ...this.introSteps('A Duo can\'t be plugged into a computer, but with a <b>Chromadeck</b> and the '
-        + '<b>Chromalink</b> dock you can edit its modes here. Have both ready. Each step moves on once you do it.'),
+      ...this.introSteps(paras(
+        `Make sure to follow the <b>Make a Mode</b> and <b>Edit a Device's Modes</b> tours to get acquainted before this.`,
+        'A Duo cannot interact with the editor over USB, it can only charge.',
+        'With a <b>Chromalink</b> the Duo can be connected to the editor using the <b>Chromadeck</b> as a bridge.',
+        'Have the Chromadeck, Chromalink, and a Duo ready then hit Start.'
+      ), { panels: false }),
       this.connectStep({
         title: 'Connect the Chromadeck',
         device: 'Chromadeck',
-        text: `Turn on your Chromadeck, click the connect button and ${this.usb}.`,
+        text: paras(
+          `<b>Turn on the Chromadeck</b> then plug it in over USB and click the <b>Connect USB button</b>`,
+        ),
       }),
-      {
-        title: 'Dock the Duo',
-        panel: () => ed.chromalinkPanel,
-        target: () => '#chromalinkPanel',
-        text: () => 'Plug the <b>Chromalink</b> into the Chromadeck and seat the Duo in the dock. '
-          + 'The Chromadeck talks to the Duo for you through the Chromalink. Click <b>Next</b> once it\'s in.',
-      },
       {
         title: 'Link the Duo',
         panel: () => ed.chromalinkPanel,
         target: () => '#chromalinkConnect',
         text: () => (ed.chromalinkPanel.isConnected
-          ? 'The Duo is linked. The panel shows its firmware version and how many modes it has.'
-          : 'Click <b>Connect</b>. The editor switches to the Duo and shows its version and mode count. '
-            + 'If it says an update is available, <b>Update</b> flashes the latest Duo firmware.'),
+          ? paras(
+            'The Duo is linked.',
+            'The panel shows its firmware version and mode count.',
+          )
+          : paras(
+            'Plug the <b>Chromalink</b> into the Chromadeck and make sure the Duo is <b>seated correctly</b> in it.',
+            'Then click <b>Connect</b>.',
+            'The editor switches to the Duo and shows its version and mode count.',
+            'If an update is available, <b>Update</b> flashes the latest firmware.',
+          )),
         require: () => ed.chromalinkPanel.isConnected,
         requireHint: 'Link the Duo to continue',
         done: () => ed.chromalinkPanel.isConnected,
       },
       this.pullStep('Duo'),
-      ...this.editSteps(),
+      ...this.editSteps({ ledTutorial: false }),
       this.pushStep('Duo'),
       {
         title: 'You\'re all set',
-        text: () => 'Your Duo now has your edited modes. Click <b>Disconnect</b> in the Chromalink panel '
-          + 'to go back to editing the Chromadeck\'s own modes, then dock the next Duo.',
+        text: () => paras(
+          'Your Duo now has your edited modes.',
+          'Click <b>Disconnect</b> in the <b>Chromalink Panel</b> to edit the Chromadeck\'s own modes again.',
+          'Then dock the next Duo.',
+        ),
       },
     ];
   }
@@ -489,7 +590,9 @@ export default class Tutorial {
     }
     if (index < 0) index = 0;
     if (index >= this.steps.length) {
+      // finished the tour (not closed early): back to the welcome panel
       this.stop();
+      this.editor.welcomePanel?.show();
       return;
     }
     this.index = index;
@@ -598,18 +701,13 @@ export default class Tutorial {
     // instantly: animating this shut while the next panel animates open made
     // a floating stack briefly overflow, and the dock's auto-collapse then
     // shut the panel we were trying to show
-    if (!this.isMobile && !p.isCollapsed) p.setCollapsed(true, true);
+    if (!p.isCollapsed) p.setCollapsed(true, true);
   }
 
   _revealPanel(panel) {
     this._restorePanel(panel);
     if (!panel) return;
-    const ed = this.editor;
-    if (this.isMobile) {
-      ed.setActiveTab(panel.panel.id);
-      return;
-    }
-    const dm = ed.dockManager;
+    const dm = this.editor.dockManager;
     // never let overflow handling collapse the panel this step is about
     if (dm) {
       dm.setKeepOpen(panel.panel.id, true);
@@ -643,6 +741,27 @@ export default class Tutorial {
     if (!el) return null;
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0 ? el : null;
+  }
+
+  // the part of el actually on screen: clipped by every scrolling/clipping
+  // ancestor, so a long list ringed inside its scroll box doesn't spill past it
+  _visibleRect(el) {
+    const r = el.getBoundingClientRect();
+    let { top, left, bottom, right } = r;
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const cs = getComputedStyle(p);
+      if (!/(auto|scroll|hidden|clip)/.test(cs.overflowX + cs.overflowY)) continue;
+      const pr = p.getBoundingClientRect();
+      if (/(auto|scroll|hidden|clip)/.test(cs.overflowY)) {
+        top = Math.max(top, pr.top);
+        bottom = Math.min(bottom, pr.bottom);
+      }
+      if (/(auto|scroll|hidden|clip)/.test(cs.overflowX)) {
+        left = Math.max(left, pr.left);
+        right = Math.min(right, pr.right);
+      }
+    }
+    return { top, left, bottom: Math.max(top, bottom), right: Math.max(left, right) };
   }
 
   _scrollTargetIntoView() {
@@ -734,7 +853,7 @@ export default class Tutorial {
       return;
     }
 
-    const r = el.getBoundingClientRect();
+    const r = this._visibleRect(el);
     // clamp the ring to the viewport so a tall panel still reads as ringed
     // (1px in from the screen edge, so a panel touching the edge still lines up)
     const top = Math.max(1, r.top - RING_PAD);
@@ -748,13 +867,6 @@ export default class Tutorial {
       width: `${Math.max(0, right - left)}px`,
       height: `${Math.max(0, bottom - top)}px`,
     });
-
-    if (this.isMobile) {
-      // panels fill the bottom of the screen on mobile; keep the card above them
-      card.style.left = `${Math.round((vw - cw) / 2)}px`;
-      card.style.top = '8px';
-      return;
-    }
 
     // try right, left, below, above the target; take the first that fits
     const spots = [

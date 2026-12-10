@@ -393,7 +393,10 @@ export default class LedSelectPanel extends Panel {
         indicator.style.backgroundColor = '';
       });
 
-      if (selectedLeds.includes(multiIndex)) {
+      // coming from a multi-led mode: select every led with the first as the
+      // source (option values are strings, multiIndex is a number)
+      if (selectedLeds.includes(`${multiIndex}`)) {
+        this.mainSelectedLed = null;
         this.selectAllLeds();
         selectedLeds = Array.from(ledList.selectedOptions).map(option => option.value);
       }
@@ -418,6 +421,8 @@ export default class LedSelectPanel extends Panel {
     }
 
     this.applyLedSelections(selectedLeds);
+    // redraw the indicators, otherwise a multi-led mode's all-green leds stick
+    this.updateLedIndicators(null, this.getMainSelectedLed());
   }
 
   clearLedList() {

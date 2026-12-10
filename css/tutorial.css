@@ -283,3 +283,12 @@
   color: #ffb070;
   outline: none;
 }
+
+/* step text is split into short paragraphs so it reads in small chunks */
+.tutorial-text p {
+  margin: 0 0 6px;
+}
+
+.tutorial-text p:last-child {
+  margin-bottom: 0;
+}

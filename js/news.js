@@ -30,7 +30,7 @@ export const NEWS = [
   {
     key: 'layouts',
     title: 'Save & Switch Layouts',
-    body: 'Your panel layout is now remembered between visits. Save arrangements in the new <b>Layout</b> panel and switch between them in one click, share them by export and import, or start from a preset.',
+    body: 'Your panel layout is now remembered between visits. Save arrangements in the new <b>Layout Panel</b> and switch between them in one click, share them by export and import, or start from a preset.',
   },
   // getting started
   {
