@@ -6,6 +6,9 @@ import { communityUrl } from './community-url.js';
 import { NEWS, DEFAULT_EXPIRE_DAYS } from './news.js';
 import NEWS_DATES from './news-dates.js';
 
+// Rainbow for the dots under the title, same as the video tutorial title cards.
+const WELCOME_DOT_COLORS = ['#ff3b3b', '#ff9a3c', '#ffe14a', '#3bff6e', '#3bb4ff', '#9b5cff', '#ff4fd8'];
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // FNV-1a 32-bit checksum of the whole news list. Because the welcome
@@ -97,9 +100,9 @@ export default class WelcomePanel extends Panel {
           <div class="welcome-intro">
             <div class="welcome-heading">
               <h1 class="welcome-title">Welcome to lightshow.lol</h1>
-              <div class="welcome-leds" aria-hidden="true">${Array.from({ length: 24 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>
+              <div class="welcome-leds" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--c:${WELCOME_DOT_COLORS[i % WELCOME_DOT_COLORS.length]};--i:${i}"></i>`).join('')}</div>
             </div>
-            <p class="intro-text">Here you can design and edit modes for Vortex devices, preview them live, then send them straight to your device.</p>
+            <p class="intro-text">Design modes for Vortex devices, preview them live, and send them to your device.</p>
           </div>
 
           <div class="welcome-start">

@@ -34,37 +34,38 @@
   line-height: 1.2;
 }
 
-/* title + LED strip, sized to the title so the strip spans it exactly */
+/* title + glowing dots, sized to the title so the row spans it exactly,
+   and centred in the column */
 #welcomePanel .welcome-heading {
   display: flex;
   flex-direction: column;
   gap: 8px;
   width: fit-content;
   max-width: 100%;
+  align-self: center;
+  text-align: center;
 }
 
-/* LED strip under the title: plain dots, each one a step behind its
-   neighbour, so the colorset chases along like a pattern on a device. */
+/* Glowing dots under the title, matching the video tutorial title cards:
+   the rainbow repeated twice across the title's width, each dot fading in
+   and out a beat after its neighbour so a soft wave runs along the row. */
 #welcomePanel .welcome-leds {
-  --led-1: #ff6600;
-  --led-2: #ff1f3d;
-  --led-3: #2b6bff;
-  --led-4: #33ee22;
-  --led-off: #2a2d30;
   display: flex;
   justify-content: space-between;
-  height: 8px;
-  overflow: hidden;
+  padding: 4px 0 2px;
 }
 
 #welcomePanel .welcome-leds i {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   flex-shrink: 0;
-  background: var(--led-off);
-  animation: ledChase 1.2s steps(1) infinite;
-  animation-delay: calc(var(--i) * 0.2s - 6s);
+  background: var(--c);
+  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--c) 55%, transparent),
+              0 0 16px 4px color-mix(in srgb, var(--c) 25%, transparent);
+  opacity: 0.06;
+  animation: welcomeDotBlink 1.6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.18s);
 }
 
 #welcomePanel .intro-text {
@@ -72,6 +73,7 @@
   line-height: 1.55;
   color: #b0acaa;
   margin: 0;
+  text-align: center;
 }
 
 /* ── Quick-start actions ── */
@@ -430,14 +432,11 @@
   }
 }
 
-@keyframes ledChase {
-  0%      { background: var(--led-1); box-shadow: 0 0 5px var(--led-1); }
-  16.667% { background: var(--led-2); box-shadow: 0 0 5px var(--led-2); }
-  33.333% { background: var(--led-3); box-shadow: 0 0 5px var(--led-3); }
-  50%     { background: var(--led-4); box-shadow: 0 0 5px var(--led-4); }
-  66.667% { background: var(--led-off); box-shadow: none; }
+@keyframes welcomeDotBlink {
+  0%, 100% { opacity: 0.06; }
+  50%      { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #welcomePanel .welcome-leds i { animation: none; }
+  #welcomePanel .welcome-leds i { animation: none; opacity: 1; }
 }

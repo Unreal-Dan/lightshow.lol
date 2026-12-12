@@ -253,6 +253,12 @@ export default class PatternPanel extends Panel {
     this.editor.vortex.engine().modes().saveCurMode();
     this.editor.pushUndoState(`Pattern: ${this.editor.vortex.patternToString(patID)}`);
     document.dispatchEvent(new CustomEvent('patternChange'));
+    if (isMulti && this.editor.vortexLib.isSingleLedPatternID(patID)) {
+      // the selection switched from the multi led to the singles before their
+      // new pattern was set, so the panels refreshed against empty leds:
+      // refresh them again now that the singles have the pattern and colorset
+      this.editor.ledSelectPanel.handleLedSelectionChange();
+    }
     this.refreshPatternArgs();
     this.editor.demoModeOnDevice();
     return;
