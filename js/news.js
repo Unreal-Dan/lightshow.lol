@@ -30,7 +30,7 @@ export const NEWS = [
   {
     key: 'layouts',
     title: 'Save & Switch Layouts',
-    body: 'Your panel layout is now remembered between visits. Save arrangements in the new <b>Layout Panel</b> and switch between them in one click, share them by export and import, or start from a preset.',
+    body: 'Your panel layout is now remembered between visits. Save arrangements in the new <b>Layout Panel</b>, share them by exporting and importing, or start from a preset.',
   },
   // getting started
   {
@@ -48,6 +48,11 @@ export const NEWS = [
     key: 'color-picker-refresh',
     title: 'Refreshed Color Picker',
     body: 'A cleaner layout and a row of your recently picked colors.',
+  },
+  {
+    key: 'led-list-preview',
+    title: 'LED List Previews',
+    body: 'The LED list under the device picture is improved to now show each LED\'s pattern and colorset.',
   },
 ];
 

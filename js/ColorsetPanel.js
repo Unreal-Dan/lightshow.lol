@@ -440,6 +440,8 @@ export default class ColorsetPanel extends Panel {
       return;
     }
 
+    // the led list shows every led's colorset, keep it in step
+    this.editor.ledSelectPanel.renderLedListView();
     const set = cur.getColorset(sourceLed);
     const numColors = set ? set.numColors() : 0;
 

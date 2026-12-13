@@ -36,9 +36,11 @@ export default class LedSelectPanel extends Panel {
           </div>
         </div>
       </fieldset>
+      <!-- the hidden select holds the selection state, the view below draws it -->
       <select id="ledList" class="hidden" size="6" multiple></select>
-      <button id="toggleLedList" class="icon-button" title="Show/Hide Advanced">
-        <i class="fa-solid fa-chevron-down"></i>
+      <div id="ledListView" class="led-list-view" role="listbox" aria-multiselectable="true"></div>
+      <button id="toggleLedList" class="icon-button" title="Show/Hide LED List">
+        <i class="fa-solid fa-chevron-up"></i>
       </button>
     `;
     super(editor, 'ledSelectPanel', content, editor.detectMobile() ? 'LEDs' : 'LED Selection');
@@ -49,31 +51,11 @@ export default class LedSelectPanel extends Panel {
 
   initialize() {
     // Event listeners for LED list and controls
-    const ledList = document.getElementById('ledList');
-    ledList.addEventListener('mousedown', (e) => {
-      e.preventDefault();
-    });
-    ledList.addEventListener('click', (e) => {
-      const option = e.target;
-      if (option.tagName !== 'OPTION') return;
-      const isCtrl = e.ctrlKey || e.metaKey;
-      const isShift = e.shiftKey;
-      const clickedIdx = Array.from(ledList.options).indexOf(option);
-      if (isShift && this._lastLedListClickIdx !== undefined) {
-        const lo = Math.min(this._lastLedListClickIdx, clickedIdx);
-        const hi = Math.max(this._lastLedListClickIdx, clickedIdx);
-        for (let i = 0; i < ledList.options.length; i++) {
-          ledList.options[i].selected = (i >= lo && i <= hi);
-        }
-      } else if (isCtrl) {
-        option.selected = !option.selected;
-      } else {
-        for (let o of ledList.options) o.selected = false;
-        option.selected = true;
-      }
-      this._lastLedListClickIdx = clickedIdx;
-      this.handleLedSelectionChange();
-    });
+    const ledListView = document.getElementById('ledListView');
+    ledListView.addEventListener('mousedown', (e) => this.onLedListMouseDown(e));
+    document.addEventListener('mousemove', (e) => this.onLedListMouseMove(e));
+    document.addEventListener('mouseup', (e) => this.onLedListMouseUp(e));
+    window.addEventListener('blur', () => this._endLedListDrag());
 
     document.getElementById('selectAllLeds').addEventListener('click', () => this.selectAllLeds());
     document.getElementById('selectNoneLeds').addEventListener('click', () => this.selectNoneLeds());
@@ -121,11 +103,153 @@ export default class LedSelectPanel extends Panel {
     this._resizeObserver.observe(deviceImageContainer);
   }
 
-  toggleLedList() {
+  // ── custom led list interaction ──
+  // behaves like a native multi-select listbox: click selects one, drag
+  // selects a range, shift extends from the anchor, ctrl toggles (and ctrl
+  // drag paints that state over a range). Like the device picture, clicking
+  // a led that is already part of a multi selection makes it the source.
+
+  _ledListOptions() {
     const ledList = document.getElementById('ledList');
+    return ledList ? Array.from(ledList.options) : [];
+  }
+
+  // the row index under a client y position, clamped to the list
+  _ledListIndexAt(clientY) {
+    const view = document.getElementById('ledListView');
+    const rows = view ? view.querySelectorAll('.led-list-row') : [];
+    if (!rows.length) return -1;
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i].getBoundingClientRect();
+      if (clientY < r.bottom) return i;
+    }
+    return rows.length - 1;
+  }
+
+  // select base + the range between the anchor and idx
+  _applyLedListRange(idx) {
+    const drag = this._ledListDrag;
+    const options = this._ledListOptions();
+    const lo = Math.min(drag.anchor, idx);
+    const hi = Math.max(drag.anchor, idx);
+    options.forEach((o, i) => {
+      o.selected = (i >= lo && i <= hi) ? drag.rangeState : drag.base[i];
+    });
+  }
+
+  _commitLedListSelection(mainLed = undefined) {
+    if (mainLed !== undefined) {
+      this.mainSelectedLed = mainLed;
+    }
+    this.handleLedSelectionChange();
+  }
+
+  onLedListMouseDown(e) {
+    if (e.button !== 0) return;
+    const row = e.target.closest('.led-list-row');
+    if (!row) return;
+    e.preventDefault();
+    const options = this._ledListOptions();
+    const idx = Number(row.dataset.index);
+    const option = options[idx];
+    if (!option) return;
+    const isCtrl = e.ctrlKey || e.metaKey;
+    const isShift = e.shiftKey;
+    const selected = options.map(o => o.selected);
+    const numSelected = selected.filter(Boolean).length;
+
+    if (isShift) {
+      // extend from the anchor, ctrl+shift adds the range to the selection
+      const anchor = this._lastLedListClickIdx ?? idx;
+      this._ledListDrag = {
+        anchor,
+        base: isCtrl ? selected : options.map(() => false),
+        rangeState: true,
+        startIdx: idx,
+        moved: false,
+      };
+      this._applyLedListRange(idx);
+      // keep the source when it is still selected, otherwise use the anchor
+      const keep = this.mainSelectedLed !== null && options.some(o => o.selected && o.value === String(this.mainSelectedLed));
+      this._commitLedListSelection(keep ? this.mainSelectedLed : options[anchor].value);
+      return;
+    }
+
+    if (isCtrl) {
+      // toggle this one; dragging paints the same state over the range
+      const rangeState = !option.selected;
+      this._ledListDrag = { anchor: idx, base: selected, rangeState, startIdx: idx, moved: false };
+      this._lastLedListClickIdx = idx;
+      this._applyLedListRange(idx);
+      // a newly added led becomes the source, like on the device picture
+      this._commitLedListSelection(rangeState ? option.value : undefined);
+      return;
+    }
+
+    this._lastLedListClickIdx = idx;
+    if (option.selected && numSelected > 1) {
+      // clicking inside a multi selection: decide on mouseup, a click makes
+      // it the source (or, on the source, selects only it), a drag reselects
+      this._ledListDrag = {
+        anchor: idx, base: options.map(() => false), rangeState: true,
+        startIdx: idx, moved: false, pendingSource: option.value,
+      };
+      return;
+    }
+    this._ledListDrag = { anchor: idx, base: options.map(() => false), rangeState: true, startIdx: idx, moved: false };
+    this._applyLedListRange(idx);
+    this._commitLedListSelection(option.value);
+  }
+
+  onLedListMouseMove(e) {
+    const drag = this._ledListDrag;
+    if (!drag) return;
+    if (!(e.buttons & 1)) {
+      this._endLedListDrag();
+      return;
+    }
+    const view = document.getElementById('ledListView');
+    // scroll when dragging past the top or bottom of the list
+    const vr = view.getBoundingClientRect();
+    if (e.clientY < vr.top + 6) view.scrollTop -= 8;
+    else if (e.clientY > vr.bottom - 6) view.scrollTop += 8;
+    const idx = this._ledListIndexAt(e.clientY);
+    if (idx < 0 || (idx === drag.lastIdx)) return;
+    if (!drag.moved && idx === drag.startIdx) return;
+    drag.moved = true;
+    drag.lastIdx = idx;
+    this._applyLedListRange(idx);
+    // a fresh drag selection sources from where it started
+    const anchorValue = this._ledListOptions()[drag.anchor]?.value;
+    const keepSource = drag.base.some(Boolean) && this._ledListOptions().some(o => o.selected && o.value === String(this.mainSelectedLed));
+    this._commitLedListSelection(keepSource ? undefined : anchorValue);
+  }
+
+  onLedListMouseUp(e) {
+    const drag = this._ledListDrag;
+    if (!drag) return;
+    if (!drag.moved && drag.pendingSource !== undefined) {
+      if (String(this.mainSelectedLed) === drag.pendingSource) {
+        // clicking the source again selects only it
+        this._ledListOptions().forEach(o => { o.selected = (o.value === drag.pendingSource); });
+      }
+      this._commitLedListSelection(drag.pendingSource);
+    }
+    this._endLedListDrag();
+  }
+
+  _endLedListDrag() {
+    this._ledListDrag = null;
+  }
+
+  toggleLedList() {
+    const ledListView = document.getElementById('ledListView');
     const toggleButton = document.getElementById('toggleLedList');
 
-    const isHidden = ledList.classList.toggle('hidden');
+    const isHidden = ledListView.classList.toggle('hidden');
+    if (!isHidden) {
+      this.renderLedListView();
+    }
     const icon = toggleButton.querySelector('i');
 
     if (isHidden) {
@@ -382,10 +506,13 @@ export default class LedSelectPanel extends Panel {
     if (!isMultiLed) {
       const ledCount = this.isDuoMode ? 2 : this.editor.vortex.engine().leds().ledCount();
       for (let pos = 0; pos < ledCount; ++pos) {
-        let ledName = this.editor.vortex.ledToString(pos + 1) + " (" + this.editor.vortex.getPatternName(pos) + ")";
+        const ledLabel = this.editor.vortex.ledToString(pos + 1);
+        const patternName = this.editor.vortex.getPatternName(pos);
         const option = document.createElement('option');
         option.value = pos;
-        option.textContent = ledName;
+        option.textContent = `${ledLabel} (${patternName})`;
+        option.dataset.label = ledLabel;
+        option.dataset.pattern = patternName;
         ledList.appendChild(option);
       }
 
@@ -401,10 +528,12 @@ export default class LedSelectPanel extends Panel {
         selectedLeds = Array.from(ledList.selectedOptions).map(option => option.value);
       }
     } else {
-      let ledName = `Multi led (${this.editor.vortex.getPatternName(multiIndex)})`;
+      const patternName = this.editor.vortex.getPatternName(multiIndex);
       const option = document.createElement('option');
       option.value = multiIndex;
-      option.textContent = ledName;
+      option.textContent = `Multi led (${patternName})`;
+      option.dataset.label = 'Multi led';
+      option.dataset.pattern = patternName;
       ledList.appendChild(option);
 
       // **Ensure Multi LED is properly selected**
@@ -516,6 +645,56 @@ export default class LedSelectPanel extends Panel {
       }
       indicator.style.backgroundColor = '';
     });
+    this.renderLedListView(mainSelectedLed);
+  }
+
+  // draw the custom led list: one thin row per option of the hidden select,
+  // with the led's pattern and a preview of its colorset
+  renderLedListView(mainLed = null) {
+    const view = document.getElementById('ledListView');
+    const ledList = document.getElementById('ledList');
+    if (!view || !ledList || view.classList.contains('hidden')) {
+      return;
+    }
+    const cur = this.editor.vortex.engine().modes().curMode();
+    if (mainLed === null) {
+      mainLed = this.getMainSelectedLed();
+    }
+    const scrollTop = view.scrollTop;
+    view.innerHTML = '';
+    Array.from(ledList.options).forEach((option, index) => {
+      const row = document.createElement('div');
+      row.className = 'led-list-row';
+      row.dataset.index = index;
+      row.setAttribute('role', 'option');
+      row.setAttribute('aria-selected', option.selected ? 'true' : 'false');
+      if (option.selected) {
+        row.classList.add(option.value === String(mainLed) ? 'main-selected' : 'selected');
+      }
+
+      const name = document.createElement('span');
+      name.className = 'led-list-name';
+      name.textContent = option.dataset.label || option.textContent;
+      const pattern = document.createElement('span');
+      pattern.className = 'led-list-pattern';
+      pattern.textContent = option.dataset.pattern || '';
+      const swatches = document.createElement('span');
+      swatches.className = 'led-list-swatches';
+      const set = cur ? cur.getColorset(Number(option.value)) : null;
+      const numColors = set ? set.numColors() : 0;
+      for (let i = 0; i < numColors; ++i) {
+        const col = set.get(i);
+        const swatch = document.createElement('span');
+        swatch.className = 'led-list-swatch';
+        swatch.style.background = `rgb(${col.red}, ${col.green}, ${col.blue})`;
+        swatches.appendChild(swatch);
+      }
+
+      row.append(name, pattern, swatches);
+      row.title = option.textContent;
+      view.appendChild(row);
+    });
+    view.scrollTop = scrollTop;
   }
 
   selectAllLeds(propagate = true) {

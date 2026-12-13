@@ -37,6 +37,94 @@
   outline: none;
 }
 
+/* Custom led list: same box as the old 6 row listbox, thin rows that show
+   each led's pattern and colorset */
+.led-list-view {
+  box-sizing: border-box;
+  height: 114px;
+  width: 100%;
+  margin-top: 5px;
+  padding: 3px;
+  overflow-y: auto;
+  background-color: #181a1b;
+  border: 1px solid #555;
+  border-radius: 4px;
+  user-select: none;
+}
+
+.led-list-view.hidden {
+  display: none;
+}
+
+.led-list-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 20px;
+  padding: 0 6px 0 5px;
+  border-left: 2px solid transparent;
+  border-radius: 3px;
+  font-size: 12px;
+  line-height: 20px;
+  color: #bbb;
+  cursor: pointer;
+}
+
+.led-list-row:hover {
+  background-color: #26292b;
+}
+
+.led-list-row.selected {
+  background-color: #34362f;
+  border-left-color: rgb(180, 180, 0);
+  color: #ddd;
+}
+
+.led-list-row.main-selected {
+  background-color: #2f3a2a;
+  border-left-color: rgb(83, 255, 0);
+  color: #eee;
+}
+
+.led-list-name {
+  flex-shrink: 0;
+  min-width: 44px;
+}
+
+.led-list-pattern {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #888;
+}
+
+.led-list-row.selected .led-list-pattern,
+.led-list-row.main-selected .led-list-pattern {
+  color: #aaa;
+}
+
+.led-list-swatches {
+  display: flex;
+  gap: 1px;
+  flex-shrink: 0;
+  padding: 2px;
+  background: #151515;
+  border: 1px solid #2a2a2a;
+  border-radius: 3px;
+}
+
+.led-list-swatches:empty {
+  display: none;
+}
+
+.led-list-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
 #deviceImageContainer {
   position: relative;
   width: 100%;
