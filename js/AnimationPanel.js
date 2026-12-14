@@ -58,6 +58,17 @@ export default class AnimationPanel extends Panel {
         label: 'Spread',
         update: value => editor.lightshow.spread = parseInt(value),
       },
+      {
+        // only shown for the orbit shape: extra spin on top of the default,
+        // all the way left is the default look (no extra spin)
+        id: 'orbitSpin',
+        type: 'range',
+        min: 0,
+        max: 30,
+        default: 0,
+        label: 'Spin',
+        update: value => editor.lightshow.setOrbitSpin(-(1 + parseInt(value) / 10)),
+      },
     ];
 
     const content = `
@@ -95,6 +106,7 @@ export default class AnimationPanel extends Panel {
           <option value="chromadeck">Chromadeck</option>
           <option value="spark">Spark</option>
           <option value="duo">Duo</option>
+          <option value="infinity">Infinity</option>
         </select>
       </div>
       <div id="animationControls">
@@ -139,9 +151,16 @@ export default class AnimationPanel extends Panel {
       gloves: { tickRate: 10, trailSize: 150, dotSize: 20, blurFac: 3, circleRadius: 100, spread: 40 },
       chromadeck: { tickRate: 10, trailSize: 100, dotSize: 10, blurFac: 3, circleRadius: 60, spread: 20 },
       spark: { tickRate: 10, trailSize: 180, dotSize: 16, blurFac: 3, circleRadius: 80, spread: 60 },
+      infinity: { tickRate: 15, trailSize: 250, dotSize: 5, blurFac: 3, circleRadius: 300, spread: 15 },
       duo: { tickRate: 10, trailSize: 200, dotSize: 20, blurFac: 3, circleRadius: 250, spread: 80 },
       duoeditor: { tickRate: 1, trailSize: 300, dotSize: 30, blurFac: 3, circleRadius: 200, spread: 100 },
     };
+
+    // the Infinity is a spinning ball, show it with the orbit shape
+    if (preset === 'infinity' && this.lightshow.currentShape !== 'orbit') {
+      this.lightshow.setShape('orbit');
+      this.updateShapeControls();
+    }
 
     if (presets[preset]) {
       Object.entries(presets[preset]).forEach(([id, value]) => {
@@ -248,6 +267,21 @@ export default class AnimationPanel extends Panel {
 
     // hide the spread slider
     this.toggleSpreadSlider(false);
+
+    // highlight the current shape, the spin slider only applies to orbit
+    this.updateShapeControls();
+  }
+
+  // called whenever the shape changes: highlights the shape's button and
+  // shows the spin slider for the orbit shape
+  updateShapeControls() {
+    const spinDiv = document.getElementById('orbitSpin_div');
+    if (spinDiv) {
+      spinDiv.style.display = (this.lightshow.currentShape === 'orbit') ? '' : 'none';
+    }
+    this.panel.querySelectorAll('.animation-button[data-shape]').forEach(button => {
+      button.classList.toggle('selected', button.dataset.shape === this.lightshow.currentShape);
+    });
   }
 
   applyMobileLayout() {
@@ -325,9 +359,11 @@ export default class AnimationPanel extends Panel {
 
     shapes.forEach(({ id, shape, label }) => {
       const button = this.panel.querySelector(`#${id}`);
+      button.dataset.shape = shape;
       button.addEventListener('click', () => {
         this.lightshow.setShape(shape);
         this.lightshow.angle = 0; // Reset angle
+        this.updateShapeControls();
       });
     });
   }

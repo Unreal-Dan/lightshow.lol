@@ -433,11 +433,25 @@ export default class LedSelectPanel extends Panel {
         ledIndicator.classList.add('led-indicator');
         ledIndicator.style.left = `${point.x * scaleX}px`;
         ledIndicator.style.top = `${point.y * scaleY}px`;
+        this._sizeLedIndicator(ledIndicator, point, deviceData, scaleX);
         ledIndicator.dataset.ledIndex = index;
         overlay.appendChild(ledIndicator);
       });
       this.updateLedIndicators();
     });
+  }
+
+  // devices with tightly packed leds (the Infinity) give an led size in image
+  // units, either for every led or per point, so the indicators shrink with
+  // the picture instead of using the fixed size from the css
+  _sizeLedIndicator(indicator, point, deviceData, scale) {
+    const size = point.size || deviceData.led_size;
+    if (!size) {
+      return;
+    }
+    const px = `${Math.max(4, size * scale)}px`;
+    indicator.style.width = px;
+    indicator.style.height = px;
   }
 
   refreshLedPositions() {
@@ -456,6 +470,7 @@ export default class LedSelectPanel extends Panel {
         if (indicator) {
           indicator.style.left = `${point.x * scaleX}px`;
           indicator.style.top = `${point.y * scaleY}px`;
+          this._sizeLedIndicator(indicator, point, this._deviceData, scaleX);
         }
       });
     });

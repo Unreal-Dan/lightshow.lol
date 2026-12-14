@@ -113,6 +113,17 @@
   pointer-events: none;
 }
 
+/* the shape that is currently drawing */
+.animation-button.selected {
+  background: #5a7a9a;
+  border-color: #9fc3e6;
+  box-shadow: 0 0 8px rgba(159, 195, 230, 0.6);
+}
+
+.animation-button.selected:hover {
+  background: #6d8fb0;
+}
+
 /* Animation Presets Dropdown */
 #animationPresetsContainer {
   display: flex;

@@ -94,6 +94,9 @@ export default class PatternPanel extends Panel {
   async onDeviceSelected(deviceName) {
     // when switching to device none make sure multi-led pat isnt selected
     if (deviceName !== 'None') {
+      // the device decides which patterns are offered (POV is Infinity only)
+      this.populatePatternDropdown();
+      this.refresh();
       return;
     }
     const curMode = this.editor.vortex.engine().modes().curMode();
@@ -126,9 +129,20 @@ export default class PatternPanel extends Panel {
     solidGroup.label = "Solid Patterns";
     const multiGroup = document.createElement('optgroup');
     multiGroup.label = "Special Patterns (Multi Led)";
+    const povGroup = document.createElement('optgroup');
+    povGroup.label = "POV";
 
     // Get the PatternID enum values from your wasm module
     const patternEnum = this.editor.vortexLib.PatternID;
+
+    // the POV patterns draw pictures on the Infinity's arms, only offer them
+    // there unless the current mode already uses one
+    const device = this.editor.devicePanel.selectedDevice;
+    let curMultiID = -1;
+    const curMode = this.editor.vortex.engine().modes().curMode();
+    if (curMode && curMode.isMultiLed()) {
+      curMultiID = curMode.getPatternID(this.editor.vortex.engine().leds().ledMulti()).value;
+    }
 
     for (let pattern in patternEnum) {
       if (patternEnum.hasOwnProperty(pattern)) {
@@ -139,6 +153,15 @@ export default class PatternPanel extends Panel {
         }
         let option = document.createElement('option');
         let str = this.editor.vortex.patternToString(patternEnum[pattern]);
+        const isPov = str.startsWith('pov_');
+        if (isPov && device !== 'Infinity' &&
+          patternEnum[pattern].value !== curMultiID) {
+          continue;
+        }
+        if (isPov) {
+          // listed under the POV heading, so drop the prefix
+          str = str.slice(4);
+        }
         if (str.startsWith("complementary")) {
           str = "comp. " + str.slice(14);
         }
@@ -146,7 +169,9 @@ export default class PatternPanel extends Panel {
         option.value = patternEnum[pattern].value;
         dropdown.appendChild(option);
 
-        if (str.includes("blend")) {
+        if (isPov) {
+          povGroup.appendChild(option);
+        } else if (str.includes("blend")) {
           blendGroup.appendChild(option);
         } else if (str.includes("solid")) {
           solidGroup.appendChild(option);
@@ -163,9 +188,11 @@ export default class PatternPanel extends Panel {
     dropdown.appendChild(blendGroup);
     dropdown.appendChild(solidGroup);
 
-    const device = this.editor.devicePanel.selectedDevice;
     if (device !== 'None' && device !== 'Duo') {
       dropdown.appendChild(multiGroup);
+      if (povGroup.children.length) {
+        dropdown.appendChild(povGroup);
+      }
     }
   }
 

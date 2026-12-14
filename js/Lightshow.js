@@ -1,4 +1,8 @@
 /* Lightshow.js */
+// the Infinity is the only device with this many leds, the orbit shape draws
+// it as its spinning cross
+const INFINITY_LED_COUNT = 68;
+
 export default class Lightshow {
   static instanceCount = 0;
 
@@ -451,6 +455,18 @@ export default class Lightshow {
     }
   }
 
+  // changing the spin restarts the orbit from the top, otherwise the turn
+  // gained at another spin stays and the device no longer sits straight when
+  // the spin goes back to the default
+  setOrbitSpin(mul) {
+    if (this.orbitSpinMul === mul) {
+      return;
+    }
+    this.orbitSpinMul = mul;
+    this.orbitAngle = 0;
+    this.spinAngle = 0;
+  }
+
   feedOrbitPoints() {
     // Use spring center instead of fixed canvas center
     const pivotX = this._center.x;
@@ -492,13 +508,41 @@ export default class Lightshow {
         let col = leds[index];
         if (!col) col = { red: 0, green: 0, blue: 0 };
 
-        const a = this.spinAngle + (Math.PI * 2 * index) / n;
-        const x = cx + orbitRadius * Math.cos(a);
-        const y = cy + orbitRadius * Math.sin(a);
+        let x, y;
+        if (n === INFINITY_LED_COUNT) {
+          let visible;
+          ({ x, y, visible } = this._infinityCrossPoint(index, cx, cy, orbitRadius));
+          if (!visible) col = { red: 0, green: 0, blue: 0 };
+        } else {
+          const a = this.spinAngle + (Math.PI * 2 * index) / n;
+          x = cx + orbitRadius * Math.cos(a);
+          y = cy + orbitRadius * Math.sin(a);
+        }
 
         this.histories[index].push({ x, y, color: col });
       }
     }
+  }
+
+  // The Infinity is a sphere with a cross of leds on each side: 4 arms, each
+  // with 8 leds out along the top side, a tip on the edge, then 8 leds back
+  // along the bottom side. Only one side can face the viewer, so draw the
+  // top side's 32 leds plus the 4 edge tips (the other side looks the same)
+  _infinityCrossPoint(index, cx, cy, orbitRadius) {
+    const arm = Math.floor(index / 17);
+    const k = index % 17;
+    const armLen = orbitRadius * 1.6;
+    // 0..7 top side middle -> out, 8 the tip, 9..16 bottom side out -> middle
+    const ring = k <= 8 ? k : 16 - k;
+    const side = k < 8 ? 0 : (k > 8 ? 1 : -1);
+    const visible = side !== 1;
+    const dist = armLen * (ring + 1) / 9;
+    const armAngle = (Math.PI / 2) * arm;
+    // the default orbit spin (-1) turns the cross opposite to its travel,
+    // which twists POV images up. The Infinity turns with its travel instead,
+    // like a ball spun on a tether, so the images wrap around the circle
+    const a = -this.spinAngle + armAngle;
+    return { x: cx + dist * Math.cos(a), y: cy + dist * Math.sin(a), visible };
   }
 
   feedHorizontalPoints() {

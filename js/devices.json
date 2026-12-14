@@ -97,6 +97,13 @@
         "orbitSpinMul": -1.0
       }
     }
+  },
+  "Infinity": {
+    "image": "public/images/infinity.svg",
+    "icon": "public/images/infinity-logo-square-64.png",
+    "iconBig": "public/images/infinity-logo-square-512.png",
+    "label": "Infinity",
+    "ledCount": 68,
+    "maxModes": 16
   }
 }
-

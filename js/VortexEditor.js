@@ -538,6 +538,12 @@ export default class VortexEditor {
     }
     this.devices = await res.json();
 
+    // the Infinity needs a VortexLib with the wide led maps (more than 64
+    // leds), which also brought the POV patterns: hide it on older builds
+    if (this.devices.Infinity && !this.vortexLib.PatternID.PATTERN_POV_HEARTS) {
+      delete this.devices.Infinity;
+    }
+
     // Dynamically load ESPTool
     window.esptoolPackage = await import("https://cdn.jsdelivr.net/gh/adafruit/Adafruit_WebSerial_ESPTool@latest/dist/web/index.js");
   }
