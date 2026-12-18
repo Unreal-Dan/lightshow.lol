@@ -97,6 +97,14 @@
         "orbitSpinMul": -1.0
       }
     }
+  },
+  "Axon": {
+    "image": "public/images/axon.svg",
+    "icon": "public/images/axon-logo-square-64.png",
+    "iconBig": "public/images/axon-logo-square-512.png",
+    "label": "Axon",
+    "ledCount": 2,
+    "maxModes": 16
   }
 }
 

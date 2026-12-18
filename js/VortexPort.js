@@ -47,6 +47,10 @@ export default class VortexPort {
   EDITOR_VERB_GET_PROFILE           = "P";
   EDITOR_VERB_SET_PROFILE_COLOR     = "Q";
   EDITOR_VERB_GET_PROFILE_COLOR     = "R";
+  // NOTE: the Axon firmware uses "O" for this, the same letter as the
+  //       Chromadeck's switch profile, it only works because each is only
+  //       ever sent to its own device
+  EDITOR_VERB_SET_BEHAVIOUR         = "O";
 
   accumulatedData = ""; // A buffer to store partial lines.
   reader = null;
@@ -697,6 +701,41 @@ export default class VortexPort {
       if (this.debugLogging) console.log('getProfileColors End');
     }
     return colors;
+  }
+
+  // send the behaviours loaded in vortexlib to the device (Axon), they take
+  // effect right away while the editor is connected
+  async setBehaviours(vortexLib, vortex) {
+    if (!this.isActive()) {
+      throw new Error('Port not active');
+    }
+    if (this.isTransmitting) {
+      console.log('Already transmitting:' + this.isTransmitting);
+      return false;
+    }
+    if (this.debugLogging) console.log('setBehaviours Start');
+    this.isTransmitting = 'setBehaviours';
+    try {
+      const stream = new vortexLib.ByteStream();
+      if (!vortex.behaviours().serialize(stream)) {
+        throw new Error('Failed to serialize behaviours');
+      }
+      // serializing leaves the crc dirty and the device rejects a dirty buffer
+      stream.recalcCRC(true);
+      await this.cancelReading();
+      await this.sendCommand(this.EDITOR_VERB_SET_BEHAVIOUR);
+      await this.expectData(this.EDITOR_VERB_READY, 3000);
+      await this.sendRaw(this.constructCustomBuffer(vortexLib, stream));
+      // no ack is sent after the device loads the behaviours
+      return true;
+    } catch (error) {
+      console.error('Error setting behaviours:', error);
+      return false;
+    } finally {
+      this.startReading();
+      this.isTransmitting = null;
+      if (this.debugLogging) console.log('setBehaviours End');
+    }
   }
 
   async setProfileColor(vortexLib, profile, color) {

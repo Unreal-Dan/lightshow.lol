@@ -199,6 +199,8 @@ export default class ModesPanel extends Panel {
   }
 
   refreshModeList(fromEvent = false) {
+    // the axon's behaviours keep a copy of the next mode, it may have changed
+    this.editor.axonPanel?.refreshOtherMode();
     const modesListContainer = document.getElementById('modesListContainer');
     this.clearModeList();
     // make sure the 'empty label' never shows

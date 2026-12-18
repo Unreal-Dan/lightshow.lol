@@ -265,7 +265,7 @@ export default class CommunityBrowserPanel extends Panel {
       patternSetMap[ps._id] = ps.data;
     });
     const ledCounts = {
-      'Gloves': 10, 'Orbit': 28, 'Handle': 3, 'Duo': 2, 'Chromadeck': 20, 'Spark': 6
+      'Gloves': 10, 'Orbit': 28, 'Handle': 3, 'Duo': 2, 'Chromadeck': 20, 'Spark': 6, 'Axon': 2
     };
     const num_leds = ledCounts[mode.deviceType] || 1;
     const single_pats = ledPatternOrder.map(orderIndex => patternSetMap[patternSets[orderIndex]._id]);

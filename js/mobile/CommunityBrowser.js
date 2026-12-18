@@ -276,6 +276,7 @@ export default class CommunityBrowser {
       Duo: 2,
       Chromadeck: 20,
       Spark: 6,
+      Axon: 2,
     };
 
     const dev = String(mode?.deviceType || '');

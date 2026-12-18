@@ -16,6 +16,7 @@ import CommunityBrowserPanel from './CommunityBrowserPanel.js';
 import DuoEditorPanel from './DuoEditorPanel.js';
 import UpdatePanel from './UpdatePanel.js';
 import LayoutPanel from './LayoutPanel.js';
+import AxonPanel from './AxonPanel.js';
 import DockManager from './DockManager.js';
 import Notification from './Notification.js';
 import VortexLib from './VortexLib.js';
@@ -84,6 +85,7 @@ export default class VortexEditor {
     this.duoEditorPanel = new DuoEditorPanel(this);
     this.duoCommunityPanel = new CommunityBrowserPanel(this);
     this.layoutPanel = new LayoutPanel(this);
+    this.axonPanel = new AxonPanel(this);
     this.panels = [
       this.welcomePanel,
       this.aboutPanel,
@@ -99,6 +101,7 @@ export default class VortexEditor {
       this.chromalinkPanel,
       this.communityBrowserPanel,
       this.layoutPanel,
+      this.axonPanel,
     ];
     if (this.detectMobile()) {
       this.panels.push(this.duoEditorPanel);
@@ -537,6 +540,11 @@ export default class VortexEditor {
       throw new Error(`Failed to load devices JSON (${res.status} ${res.statusText}): ${url}`);
     }
     this.devices = await res.json();
+    // the Axon needs a VortexLib built with its motion and behaviour support,
+    // hide it until the deployed library has it
+    if (this.devices.Axon && typeof this.vortex.behaviours !== 'function') {
+      delete this.devices.Axon;
+    }
 
     // Dynamically load ESPTool
     window.esptoolPackage = await import("https://cdn.jsdelivr.net/gh/adafruit/Adafruit_WebSerial_ESPTool@latest/dist/web/index.js");
@@ -642,6 +650,7 @@ export default class VortexEditor {
       this.layoutPanel,
       this.updatePanel,
       this.chromalinkPanel,
+      this.axonPanel,
     ];
     dockPanels.forEach(panel => {
       if (panel) dm.register(panel, 'left');

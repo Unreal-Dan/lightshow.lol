@@ -674,6 +674,12 @@ export default class DevicePanel extends Panel {
     const ledCount = this.editor.devices[this.selectedDevice].ledCount;
     if (ledCount !== undefined) {
       this.editor.lightshow.setLedCount(ledCount);
+      // tell the library which device it is, some share a led count (Duo and
+      // Axon). Older libraries don't have this, and None isn't a device so it
+      // is expected to be refused
+      if (typeof this.editor.vortex.setDevice === 'function') {
+        this.editor.vortex.setDevice(device);
+      }
       if (this.editor.detectMobile()) {
         this.editor.rebuildHamburgerMenu();
       }

@@ -88,6 +88,9 @@ export async function connect(deviceType = null) {
     if (deviceType === 'Chromadeck' || deviceType === 'Duo' || deviceType == null) {
       filters.push({ name: 'Vortex Chromadeck' });
     }
+    if (deviceType === 'Axon' || deviceType == null) {
+      filters.push({ name: 'Vortex Axon' });
+    }
     bleDevice = await navigator.bluetooth.requestDevice({
       filters,
       optionalServices: [SERVICE_UUID],

@@ -1,0 +1,261 @@
+/* axon-panel.css */
+#axonPanel {
+  color: #d8d4cf;
+}
+
+.axon-section-title {
+  font-size: 12px;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #9a968f;
+  margin: 8px 0 6px;
+}
+
+.axon-motion {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.axon-tilt-pad {
+  position: relative;
+  width: 110px;
+  height: 110px;
+  flex: 0 0 110px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, #33393f, #1d1f22 70%);
+  border: 2px solid #555;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.axon-tilt-cross::before,
+.axon-tilt-cross::after {
+  content: '';
+  position: absolute;
+  background: #444;
+}
+
+.axon-tilt-cross::before {
+  left: 50%;
+  top: 8%;
+  bottom: 8%;
+  width: 1px;
+}
+
+.axon-tilt-cross::after {
+  top: 50%;
+  left: 8%;
+  right: 8%;
+  height: 1px;
+}
+
+.axon-tilt-dot {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  background: #9fc3e6;
+  box-shadow: 0 0 8px rgba(159, 195, 230, 0.7);
+  pointer-events: none;
+}
+
+.axon-motion-side {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.axon-slider-label {
+  font-size: 12px;
+  color: #b0aca8;
+}
+
+.axon-button {
+  padding: 6px 8px;
+  background-color: #444;
+  border: none;
+  border-radius: 5px;
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  white-space: nowrap;
+  user-select: none;
+  touch-action: none;
+}
+
+.axon-button:hover {
+  background-color: #666;
+}
+
+.axon-button.active {
+  background-color: #5a7a9a;
+  box-shadow: 0 0 8px rgba(159, 195, 230, 0.6);
+}
+
+.axon-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+  background-color: #444;
+}
+
+.axon-readout {
+  font-size: 12px;
+  color: #b0aca8;
+}
+
+.axon-meter-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  line-height: 18px;
+}
+
+.axon-meter {
+  flex: 1;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 3px;
+  background: #2c2c2c;
+  overflow: hidden;
+}
+
+#axonMotionBar {
+  width: 0;
+  height: 100%;
+  background: #9fc3e6;
+}
+
+.axon-behaviour-bar {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.axon-behaviour-bar select {
+  flex: 1;
+  min-width: 0;
+}
+
+#axonPanel select,
+#axonPanel input[type="number"] {
+  background: #2c2c2c;
+  color: #e8e4df;
+  border: 1px solid #555;
+  border-radius: 4px;
+  padding: 3px 4px;
+  font-size: 12px;
+}
+
+.axon-node-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.axon-empty {
+  font-size: 12px;
+  color: #8f8b86;
+  padding: 6px 2px;
+}
+
+.axon-node {
+  border: 1px solid #444;
+  border-left: 4px solid #666;
+  border-radius: 5px;
+  padding: 4px 6px;
+  background: #262626;
+}
+
+.axon-node-input { min-width: 0; }
+
+.axon-node.axon-kind-input { border-left-color: #5a9a6a; }
+.axon-node.axon-kind-modifier { border-left-color: #9a8a5a; }
+.axon-node.axon-kind-output { border-left-color: #5a7a9a; }
+
+.axon-node.axon-node-incomplete {
+  border-color: #8a4a4a;
+}
+
+.axon-node-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.axon-node-index {
+  font-size: 12px;
+  color: #8f8b86;
+  width: 24px;
+}
+
+.axon-node-type {
+  flex: 1;
+  min-width: 0;
+}
+
+.axon-node-delete {
+  background: none;
+  border: none;
+  color: #8f8b86;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 2px 4px;
+}
+
+.axon-node-delete:hover {
+  color: #e57373;
+}
+
+.axon-node-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 4px 0 2px 30px;
+}
+
+.axon-node-body:empty {
+  display: none;
+}
+
+.axon-node-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #b0aca8;
+}
+
+.axon-node-field select {
+  max-width: 150px;
+}
+
+.axon-node-field input[type="number"] {
+  width: 64px;
+}
+
+.axon-node-help {
+  font-size: 11px;
+  color: #8f8b86;
+  min-height: 14px;
+  margin: 5px 0;
+}
+
+.axon-send {
+  width: 100%;
+  margin-top: 2px;
+}
+
+.axon-motion-side .axon-button {
+  width: 100%;
+  text-align: center;
+}

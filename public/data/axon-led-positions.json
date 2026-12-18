@@ -1,0 +1,17 @@
+{
+    "device_name": "Axon",
+    "original_width": 500,
+    "original_height": 250,
+    "points": [
+        {
+            "x": 190,
+            "y": 125,
+            "name": "Left Led"
+        },
+        {
+            "x": 310,
+            "y": 125,
+            "name": "Right Led"
+        }
+    ]
+}
