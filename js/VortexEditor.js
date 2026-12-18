@@ -542,7 +542,8 @@ export default class VortexEditor {
     this.devices = await res.json();
     // the Axon needs a VortexLib built with its motion and behaviour support,
     // hide it until the deployed library has it
-    if (this.devices.Axon && typeof this.vortex.behaviours !== 'function') {
+    if (this.devices.Axon && (typeof this.vortex.behaviours !== 'function' ||
+        typeof this.vortexLib.BehaviourNodeInfo !== 'function')) {
       delete this.devices.Axon;
     }
 

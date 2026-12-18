@@ -133,15 +133,24 @@
   background: #9fc3e6;
 }
 
+.axon-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+
+.axon-section-head .axon-section-title {
+  margin: 0;
+}
+
 .axon-behaviour-bar {
   display: flex;
   gap: 6px;
-  margin-bottom: 6px;
 }
 
-.axon-behaviour-bar select {
-  flex: 1;
-  min-width: 0;
+#axonPanel .axon-behaviour-bar .axon-button {
+  width: auto;
 }
 
 #axonPanel select,
@@ -154,36 +163,109 @@
   font-size: 12px;
 }
 
-.axon-node-list {
+.axon-flow-intro {
+  font-size: 11px;
+  color: #8f8b86;
+  margin: 4px 0 6px;
+}
+
+.axon-flow {
+  max-height: 420px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.axon-flow-arrow {
+  text-align: center;
+  color: #6a6661;
+  font-size: 11px;
+  line-height: 14px;
+}
+
+/* a lane per kind of node, coloured so a node's kind shows at a glance */
+.axon-lane {
+  --kind-color: #666;
+  border: 1px solid #3a3a3a;
+  border-top: 2px solid var(--kind-color);
+  border-radius: 6px;
+  padding: 5px 6px 6px;
+  background: #212121;
+}
+
+.axon-kind-input { --kind-color: #5a9a6a; }
+.axon-kind-modifier { --kind-color: #b09a5a; }
+.axon-kind-output { --kind-color: #5a8abf; }
+
+.axon-lane-head {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 4px;
+}
+
+.axon-lane-title {
+  font-size: 12px;
+  font-weight: bold;
+  color: var(--kind-color);
+}
+
+.axon-lane-about {
+  font-size: 11px;
+  color: #8f8b86;
+}
+
+.axon-lane-nodes {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  max-height: 340px;
-  overflow-y: auto;
+}
+
+.axon-lane-add {
+  margin-top: 5px;
+  width: 100%;
+  padding: 3px;
+  background: none;
+  border: 1px dashed #555;
+  border-radius: 4px;
+  color: #a8a49f;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.axon-lane-add:hover {
+  border-color: var(--kind-color);
+  color: #e8e4df;
 }
 
 .axon-empty {
-  font-size: 12px;
+  font-size: 11px;
   color: #8f8b86;
-  padding: 6px 2px;
+  padding: 2px;
 }
 
 .axon-node {
   border: 1px solid #444;
-  border-left: 4px solid #666;
+  border-left: 4px solid var(--kind-color);
   border-radius: 5px;
   padding: 4px 6px;
-  background: #262626;
+  background: #282828;
+  transition: opacity 0.15s ease, box-shadow 0.15s ease;
 }
 
-.axon-node-input { min-width: 0; }
+.axon-node.axon-node-focus {
+  box-shadow: 0 0 0 1px var(--kind-color);
+}
 
-.axon-node.axon-kind-input { border-left-color: #5a9a6a; }
-.axon-node.axon-kind-modifier { border-left-color: #9a8a5a; }
-.axon-node.axon-kind-output { border-left-color: #5a7a9a; }
+.axon-node.axon-node-related {
+  box-shadow: 0 0 0 1px #d8d4cf;
+}
+
+.axon-node.axon-node-dim {
+  opacity: 0.55;
+}
 
 .axon-node.axon-node-incomplete {
   border-color: #8a4a4a;
+  border-left-color: var(--kind-color);
 }
 
 .axon-node-head {
@@ -193,9 +275,9 @@
 }
 
 .axon-node-index {
-  font-size: 12px;
+  font-size: 11px;
   color: #8f8b86;
-  width: 24px;
+  min-width: 20px;
 }
 
 .axon-node-type {
@@ -203,7 +285,38 @@
   min-width: 0;
 }
 
+/* live value, with a bar for values that run from 0 to 1 */
+.axon-node-value {
+  position: relative;
+  min-width: 46px;
+  height: 18px;
+  border-radius: 3px;
+  background: #1c1c1c;
+  overflow: hidden;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  line-height: 18px;
+  color: #e8e4df;
+}
+
+.axon-node-value-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  background: var(--kind-color);
+  opacity: 0.45;
+}
+
+.axon-node-value-text {
+  position: relative;
+  padding: 0 4px;
+}
+
 .axon-node-delete {
+  width: auto;
   background: none;
   border: none;
   color: #8f8b86;
@@ -216,11 +329,18 @@
   color: #e57373;
 }
 
+.axon-node-summary {
+  font-size: 11px;
+  color: #a8a49f;
+  margin: 2px 0 0 26px;
+  cursor: help;
+}
+
 .axon-node-body {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 8px;
-  margin: 4px 0 2px 30px;
+  margin: 4px 0 2px 26px;
 }
 
 .axon-node-body:empty {
@@ -235,6 +355,21 @@
   color: #b0aca8;
 }
 
+.axon-field-name {
+  white-space: nowrap;
+  cursor: help;
+}
+
+.axon-field-name i {
+  font-size: 10px;
+  color: #7a7671;
+}
+
+.axon-field-missing .axon-field-name,
+.axon-field-missing select {
+  color: #e59a9a;
+}
+
 .axon-node-field select {
   max-width: 150px;
 }
@@ -243,16 +378,106 @@
   width: 64px;
 }
 
-.axon-node-help {
+.axon-node-feeds {
   font-size: 11px;
   color: #8f8b86;
-  min-height: 14px;
-  margin: 5px 0;
+  margin: 2px 0 0 26px;
+}
+
+.axon-node-feeds i {
+  font-size: 10px;
+}
+
+.axon-node-feeds.axon-feeds-unused {
+  color: #b09a5a;
+}
+
+.axon-node-feeds.axon-feeds-warning {
+  color: #e59a9a;
+}
+
+/* popup lists for presets and adding nodes, on the body so panels don't clip them */
+.axon-menu {
+  position: fixed;
+  z-index: 10050;
+  overflow-y: auto;
+  background: #262626;
+  border: 1px solid #555;
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  padding: 4px;
+}
+
+.axon-menu-heading {
+  font-size: 11px;
+  color: #8f8b86;
+  padding: 2px 6px 4px;
+}
+
+.axon-menu-item {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  padding: 5px 6px;
+  cursor: pointer;
+  color: #e8e4df;
+}
+
+.axon-menu-item:hover:not(:disabled) {
+  background: #3a3a3a;
+}
+
+.axon-menu-item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.axon-menu-title {
+  font-size: 12px;
+}
+
+.axon-menu-about {
+  font-size: 11px;
+  color: #9a968f;
+  white-space: pre-line;
+}
+
+.axon-tip {
+  position: fixed;
+  z-index: 10060;
+  max-width: 280px;
+  background: #1b1b1b;
+  border: 1px solid #555;
+  border-radius: 6px;
+  padding: 6px 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  font-size: 12px;
+  color: #d8d4cf;
+}
+
+.axon-tip-title {
+  font-weight: bold;
+  margin-bottom: 2px;
+}
+
+.axon-tip-text {
+  color: #b8b4af;
+}
+
+.axon-tip-foot {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #8f8b86;
 }
 
 .axon-send {
   width: 100%;
-  margin-top: 2px;
+  margin-top: 8px;
 }
 
 .axon-motion-side .axon-button {

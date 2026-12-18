@@ -3,123 +3,103 @@ import Panel from './Panel.js';
 import Notification from './Notification.js';
 import { wikiUrl } from './wiki-url.js';
 
-// The behaviour node types of the engine (Behaviours::NodeType). `key` is the
-// name in vortexLib.BehaviourNodeType, `inputs` how many input slots the node
-// reads (optional ones are marked), `params` what param1/param2 mean to it.
-const NODE_TYPES = [
-  // inputs
-  { key: 'NODE_INPUT_TIME', label: 'Time', group: 'Input', inputs: [],
-    help: 'Engine time in ticks (1000 per second)' },
-  { key: 'NODE_INPUT_RANDOM', label: 'Random', group: 'Input', inputs: [],
-    help: 'A new random value from 0 to 1 every time it is read' },
-  { key: 'NODE_INPUT_CONSTANT', label: 'Constant', group: 'Input', inputs: [],
-    params: ['Value'], help: 'A fixed value' },
-  { key: 'NODE_INPUT_ACCEL_MOTION', label: 'Motion (mg)', group: 'Input', inputs: [],
-    help: 'Strength of movement with gravity removed, in milli-g (around 0 to 2000)' },
-  { key: 'NODE_INPUT_ACCEL_NORMALIZED', label: 'Motion 0-1', group: 'Input', inputs: [],
-    help: 'Motion scaled to 0 (still) to 1 (strong movement)' },
-  { key: 'NODE_INPUT_ACCEL_CURVED', label: 'Motion curved', group: 'Input', inputs: [],
-    help: 'Motion 0-1 squared, small movements count for less' },
-  { key: 'NODE_INPUT_ACCEL_FILTERED', label: 'Motion smooth', group: 'Input', inputs: [],
-    help: 'Curved motion smoothed over time, the steadiest motion signal' },
-  { key: 'NODE_INPUT_ACCEL_DIR_X', label: 'Direction X', group: 'Input', inputs: [],
-    help: 'X of the direction of the reading, -1 to 1' },
-  { key: 'NODE_INPUT_ACCEL_DIR_Y', label: 'Direction Y', group: 'Input', inputs: [],
-    help: 'Y of the direction of the reading, -1 to 1' },
-  { key: 'NODE_INPUT_ACCEL_DIR_Z', label: 'Direction Z', group: 'Input', inputs: [],
-    help: 'Z of the direction of the reading, -1 to 1' },
-  { key: 'NODE_INPUT_ACCEL_PITCH', label: 'Pitch', group: 'Input', inputs: [],
-    help: 'Forward/back tilt in radians (-1.57 to 1.57)' },
-  { key: 'NODE_INPUT_ACCEL_ROLL', label: 'Roll', group: 'Input', inputs: [],
-    help: 'Side to side tilt in radians (-3.14 to 3.14)' },
-  { key: 'NODE_INPUT_ACCEL_TILT', label: 'Tilt', group: 'Input', inputs: [],
-    help: 'How far from level in any direction, 0 to 1' },
-  // modifiers
-  { key: 'NODE_MODIFIER_ABS', label: 'Abs', group: 'Modifier', inputs: ['In'] },
-  { key: 'NODE_MODIFIER_ADD', label: 'Add', group: 'Modifier', inputs: ['A', 'B', 'C?', 'D?'] },
-  { key: 'NODE_MODIFIER_SUBTRACT', label: 'Subtract', group: 'Modifier', inputs: ['A', 'B'], help: 'A - B' },
-  { key: 'NODE_MODIFIER_MULTIPLY', label: 'Multiply', group: 'Modifier', inputs: ['A', 'B', 'C?', 'D?'] },
-  { key: 'NODE_MODIFIER_DIVIDE', label: 'Divide', group: 'Modifier', inputs: ['A', 'B'], help: 'A / B (0 if B is 0)' },
-  { key: 'NODE_MODIFIER_MIN', label: 'Min', group: 'Modifier', inputs: ['A', 'B'] },
-  { key: 'NODE_MODIFIER_MAX', label: 'Max', group: 'Modifier', inputs: ['A', 'B'] },
-  { key: 'NODE_MODIFIER_CLAMP', label: 'Clamp', group: 'Modifier', inputs: ['In'], params: ['Min', 'Max'] },
-  // NOTE: Remap is left out on purpose, it reads 5 inputs but a node can only
-  //       hold MAX_BEHAVIOUR_INPUTS (4) so it always outputs 0
-  { key: 'NODE_MODIFIER_CURVE', label: 'Curve', group: 'Modifier', inputs: ['In'], params: ['Power'],
-    help: 'In (clamped 0-1) to the power of Power' },
-  { key: 'NODE_MODIFIER_SMOOTHSTEP', label: 'Smoothstep', group: 'Modifier', inputs: ['In'], params: ['Edge 0', 'Edge 1'] },
-  { key: 'NODE_MODIFIER_SIN', label: 'Sin', group: 'Modifier', inputs: ['In'] },
-  { key: 'NODE_MODIFIER_COS', label: 'Cos', group: 'Modifier', inputs: ['In'] },
-  { key: 'NODE_MODIFIER_THRESHOLD', label: 'Threshold', group: 'Modifier', inputs: ['In'], params: ['Above'],
-    help: '1 when In is above the threshold, otherwise 0' },
-  { key: 'NODE_MODIFIER_GREATER', label: 'Greater', group: 'Modifier', inputs: ['A', 'B'], help: '1 when A > B' },
-  { key: 'NODE_MODIFIER_LESS', label: 'Less', group: 'Modifier', inputs: ['A', 'B'], help: '1 when A < B' },
-  { key: 'NODE_MODIFIER_LERP', label: 'Lerp', group: 'Modifier', inputs: ['A', 'B', 'T'], help: 'A to B by T (0-1)' },
-  { key: 'NODE_MODIFIER_SELECT', label: 'Select', group: 'Modifier', inputs: ['If', 'Then', 'Else'],
-    help: 'Then when If > 0.5, otherwise Else' },
-  // outputs, each turns its input into an amount: clamp((In - Start) * Gain)
-  // times the optional Scale input
-  { key: 'NODE_FUNCTIONAL_MODE_BLEND', label: 'Blend next mode', group: 'Output', inputs: ['In', 'Scale?'],
-    params: ['Start', 'Gain'], help: 'Fades into the next mode by the amount' },
-  { key: 'NODE_FUNCTIONAL_MODE_ADD', label: 'Mix next mode', group: 'Output', inputs: ['In', 'Scale?'],
-    params: ['Start', 'Gain'], help: 'Tints the leds with the next mode by the amount' },
-  { key: 'NODE_FUNCTIONAL_BRIGHTNESS_SHIFT', label: 'Brightness', group: 'Output', inputs: ['In', 'Scale?'],
-    params: ['Start', 'Gain'], help: 'Scales the brightness by the amount' },
-  { key: 'NODE_FUNCTIONAL_COLOR_SHIFT', label: 'Color shift', group: 'Output', inputs: ['In', 'Scale?'],
-    params: ['Start', 'Gain'], help: 'Shifts the colors by the amount' },
-  { key: 'NODE_FUNCTIONAL_PATTERN_SHIFT', label: 'Swap leds', group: 'Output', inputs: ['In', 'Scale?'],
-    params: ['Start', 'Gain'], help: 'Rotates which led shows what by the amount' },
-];
-const NODE_TYPE_BY_KEY = Object.fromEntries(NODE_TYPES.map(t => [t.key, t]));
+// The behaviours are a small graph of nodes: inputs read the sensor (or time),
+// modifiers shape those values and outputs use them to change the leds. What
+// each node type does comes from vortexlib (BehaviourNodeInfo) so the text
+// stays with the engine code.
+//
+// A node here is { type: name in vortexLib.BehaviourNodeType, p1, p2,
+// inputs: [index of the node feeding each input slot] }. The list is kept in
+// the order the engine gets it: inputs, then modifiers, then outputs, and a
+// node only reads from nodes before it so the graph can't loop (a loop would
+// recurse forever in the engine).
 
-// a node is { type: key, p1, p2, inputs: [index of an earlier node, ...] }
+const KINDS = [
+  { kind: 'Input', title: 'Inputs', icon: 'fa-wave-square',
+    about: 'What the Axon senses: motion, tilt or time' },
+  { kind: 'Modifier', title: 'Modifiers', icon: 'fa-sliders',
+    about: 'Optional, shape the values: scale, combine, smooth or switch them' },
+  { kind: 'Output', title: 'Outputs', icon: 'fa-lightbulb',
+    about: 'Change the leds by the value they are given' },
+];
+const KIND_RANK = { Input: 0, Modifier: 1, Output: 2 };
+
 const node = (type, p1 = 0, p2 = 1, inputs = []) => ({ type, p1, p2, inputs });
 
-const BEHAVIOUR_PRESETS = {
-  none: { label: 'None', nodes: [] },
-  shakeBlend: {
-    label: 'Shake to blend into the next mode',
+// ready made graphs for common behaviours
+const PRESETS = [
+  {
+    name: 'Brighter with motion',
+    about: 'Dim while still, brighter the more the Axon moves',
+    nodes: [
+      node('NODE_INPUT_ACCEL_FILTERED'),
+      node('NODE_FUNCTIONAL_BRIGHTNESS_SHIFT', -0.1, 2.5, [0]),
+    ],
+  },
+  {
+    name: 'Dimmer with motion',
+    about: 'Full brightness while still, fades out the more it moves',
+    nodes: [
+      node('NODE_INPUT_CONSTANT', 1),
+      node('NODE_INPUT_ACCEL_FILTERED'),
+      node('NODE_MODIFIER_SUBTRACT', 0, 1, [0, 1]),
+      node('NODE_FUNCTIONAL_BRIGHTNESS_SHIFT', 0.6, 2.5, [2]),
+    ],
+  },
+  {
+    name: 'Shake to fade into the next mode',
+    about: 'The more it moves the more the next mode shows',
     nodes: [
       node('NODE_INPUT_ACCEL_FILTERED'),
       node('NODE_FUNCTIONAL_MODE_BLEND', 0.02, 3, [0]),
     ],
   },
-  shakeSnap: {
-    label: 'Snap to the next mode while shaking',
+  {
+    name: 'Shake to switch to the next mode',
+    about: 'Shows the next mode while shaking hard, no fading',
     nodes: [
       node('NODE_INPUT_ACCEL_FILTERED'),
       node('NODE_MODIFIER_THRESHOLD', 0.12, 1, [0]),
       node('NODE_FUNCTIONAL_MODE_BLEND', 0, 1, [1]),
     ],
   },
-  shakeBright: {
-    label: 'Dim when still, bright when moving',
+  {
+    name: 'Flicker when shaken',
+    about: 'Steady while still, flickers randomly while moving',
     nodes: [
-      node('NODE_INPUT_CONSTANT', 0.15),
+      node('NODE_INPUT_CONSTANT', 1),
+      node('NODE_INPUT_RANDOM'),
       node('NODE_INPUT_ACCEL_FILTERED'),
-      node('NODE_INPUT_CONSTANT', 4),
-      node('NODE_MODIFIER_MULTIPLY', 0, 1, [1, 2]),
-      node('NODE_MODIFIER_ADD', 0, 1, [0, 3]),
-      node('NODE_FUNCTIONAL_BRIGHTNESS_SHIFT', 0, 1, [4]),
+      node('NODE_INPUT_CONSTANT', 2.5),
+      node('NODE_MODIFIER_MULTIPLY', 0, 1, [1, 2, 3]),
+      node('NODE_MODIFIER_SUBTRACT', 0, 1, [0, 4]),
+      node('NODE_FUNCTIONAL_BRIGHTNESS_SHIFT', 0, 1, [5]),
     ],
   },
-  tiltBlend: {
-    label: 'Tilt to blend into the next mode',
+  {
+    name: 'Tilt to fade into the next mode',
+    about: 'Level shows this mode, tipping it over fades to the next',
     nodes: [
       node('NODE_INPUT_ACCEL_TILT'),
       node('NODE_FUNCTIONAL_MODE_BLEND', 0.1, 1.4, [0]),
     ],
   },
-  tiltSwap: {
-    label: 'Roll over to swap the leds',
+  {
+    name: 'Turn on its side to swap the leds',
+    about: 'Rolling it onto its side either way swaps the two leds',
     nodes: [
       node('NODE_INPUT_ACCEL_ROLL'),
       node('NODE_MODIFIER_ABS', 0, 1, [0]),
-      node('NODE_FUNCTIONAL_PATTERN_SHIFT', 1.2, 1, [1]),
+      // past about 70 degrees
+      node('NODE_MODIFIER_THRESHOLD', 1.2, 1, [1]),
+      // an amount of 0.5 moves the pattern one led over, 1 would go all the
+      // way round and back
+      node('NODE_FUNCTIONAL_PATTERN_SHIFT', 0, 0.5, [2]),
     ],
   },
-  breathe: {
-    label: 'Breathe (no motion needed)',
+  {
+    name: 'Breathe',
+    about: 'Slowly fades in and out on its own, no motion needed',
     nodes: [
       node('NODE_INPUT_TIME'),
       node('NODE_INPUT_CONSTANT', 0.003),
@@ -128,16 +108,19 @@ const BEHAVIOUR_PRESETS = {
       node('NODE_FUNCTIONAL_BRIGHTNESS_SHIFT', -1, 0.5, [3]),
     ],
   },
-};
+];
+const DEFAULT_PRESET = 0;
 
 const STORAGE_KEY = 'axonBehaviours';
 const MAX_NODES = 32;
 const MAX_INPUTS = 4;
 
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[c]));
+
 export default class AxonPanel extends Panel {
   constructor(editor) {
-    const presetOptions = Object.entries(BEHAVIOUR_PRESETS)
-      .map(([key, p]) => `<option value="${key}">${p.label}</option>`).join('');
     const content = `
       <div class="axon-section-title">Motion</div>
       <div class="axon-motion">
@@ -156,17 +139,16 @@ export default class AxonPanel extends Panel {
           </div>
         </div>
       </div>
-      <div class="axon-section-title">Behaviours</div>
-      <div class="axon-behaviour-bar">
-        <select id="axonPreset" title="Start from a preset">
-          <option value="" disabled selected>Presets...</option>
-          ${presetOptions}
-        </select>
-        <button id="axonAddNode" class="axon-button" title="Add a node"><i class="fa-solid fa-plus"></i> Node</button>
+      <div class="axon-section-head">
+        <div class="axon-section-title">Behaviour</div>
+        <div class="axon-behaviour-bar">
+          <button id="axonPresets" class="axon-button" title="Load a ready made behaviour"><i class="fa-solid fa-wand-magic-sparkles"></i> Presets</button>
+          <button id="axonClear" class="axon-button" title="Remove every node, the modes play as they are"><i class="fa-solid fa-trash"></i></button>
+        </div>
       </div>
-      <div id="axonNodeList" class="axon-node-list"></div>
-      <div id="axonNodeHelp" class="axon-node-help"></div>
-      <button id="axonSend" class="axon-button axon-send" title="Send the behaviours to the connected Axon">
+      <div class="axon-flow-intro">Values flow down: inputs feed modifiers, which feed outputs that change the leds. Hover anything to see what it does.</div>
+      <div id="axonFlow" class="axon-flow"></div>
+      <button id="axonSend" class="axon-button axon-send" title="Send the behaviour to the connected Axon">
         <i class="fa-solid fa-upload"></i> Send to Axon
       </button>
     `;
@@ -185,28 +167,47 @@ export default class AxonPanel extends Panel {
   }
 
   initialize() {
+    const lib = this.editor.vortexLib;
+    // without a vortexlib that has the Axon the device isn't offered at all
+    this.supported = typeof lib.BehaviourNodeInfo === 'function'
+      && typeof this.editor.vortex.behaviours === 'function';
+    this._loadTypes();
     this._loadNodes();
     this._bindMotion();
+    this._createTooltip();
 
-    this.panel.querySelector('#axonPreset').addEventListener('change', (e) => {
-      const preset = BEHAVIOUR_PRESETS[e.target.value];
-      e.target.selectedIndex = 0;
-      if (!preset) return;
-      this.nodes = structuredClone(preset.nodes);
-      this._nodesChanged();
+    this.panel.querySelector('#axonPresets').addEventListener('click', (e) => {
+      e.stopPropagation();
+      this._showPresetMenu(e.currentTarget);
     });
-    this.panel.querySelector('#axonAddNode').addEventListener('click', () => {
-      if (this.nodes.length >= MAX_NODES) {
-        Notification.failure(`The Axon holds at most ${MAX_NODES} nodes`);
-        return;
-      }
-      this.nodes.push(node('NODE_INPUT_ACCEL_FILTERED'));
+    this.panel.querySelector('#axonClear').addEventListener('click', () => {
+      this.nodes = [];
       this._nodesChanged();
     });
     this.panel.querySelector('#axonSend').addEventListener('click', () => this.sendToDevice(true));
+    document.addEventListener('pointerdown', (e) => {
+      if (this._menu && !this._menu.contains(e.target)) this._closeMenu();
+    });
 
     this.renderNodes();
     this._updateActive(this.editor.devicePanel?.selectedDevice);
+  }
+
+  // the node types and their descriptions from vortexlib, by enum name
+  _loadTypes() {
+    this.types = {};
+    this.typeList = [];
+    if (!this.supported) return;
+    const lib = this.editor.vortexLib;
+    for (const [key, entry] of Object.entries(lib.BehaviourNodeType)) {
+      if (!entry || typeof entry.value !== 'number') continue;
+      const info = lib.BehaviourNodeInfo(entry.value);
+      if (!info) continue;
+      info.key = key;
+      this.types[key] = info;
+      this.typeList.push(info);
+    }
+    this.typeList.sort((a, b) => a.type - b.type);
   }
 
   // ---------------------------------------------------------------- devices
@@ -232,7 +233,7 @@ export default class AxonPanel extends Panel {
   }
 
   _isAxon(deviceName) {
-    return deviceName === 'Axon';
+    return this.supported && deviceName === 'Axon';
   }
 
   _updateActive(deviceName) {
@@ -257,6 +258,8 @@ export default class AxonPanel extends Panel {
         cancelAnimationFrame(this._rafId);
         this._rafId = null;
       }
+      this._closeMenu();
+      this._hideTip();
     }
     this._updateSendButton();
   }
@@ -375,13 +378,19 @@ export default class AxonPanel extends Panel {
       bar.style.width = `${Math.min(100, acc.filtered() * 100)}%`;
       this.panel.querySelector('#axonPitch').textContent = `${Math.round(acc.pitch() * 180 / Math.PI)}°`;
       this.panel.querySelector('#axonRoll').textContent = `${Math.round(acc.roll() * 180 / Math.PI)}°`;
+      this._updateLiveValues();
     }
     this._rafId = requestAnimationFrame(this._frame);
   }
 
   // ------------------------------------------------------------- behaviours
 
+  _kindOf(n) {
+    return this.types[n.type]?.kind;
+  }
+
   _loadNodes() {
+    if (!this.supported) return;
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
       if (Array.isArray(saved)) {
@@ -391,19 +400,30 @@ export default class AxonPanel extends Panel {
     } catch (e) {
       // bad saved data, start from the default
     }
-    this.nodes = structuredClone(BEHAVIOUR_PRESETS.shakeBlend.nodes);
+    this.nodes = this._sanitize(structuredClone(PRESETS[DEFAULT_PRESET].nodes));
   }
 
-  // only known types, and inputs that point at earlier nodes so the graph
-  // can't loop (a loop would recurse forever in the engine)
+  // only known types, kept in input, modifier, output order, with inputs that
+  // point at earlier nodes that aren't outputs (an output gives no value)
   _sanitize(nodes) {
-    return nodes.slice(0, MAX_NODES).filter(n => n && NODE_TYPE_BY_KEY[n.type]).map((n, i) => ({
-      type: n.type,
-      p1: Number.isFinite(+n.p1) ? +n.p1 : 0,
-      p2: Number.isFinite(+n.p2) ? +n.p2 : 1,
-      inputs: (Array.isArray(n.inputs) ? n.inputs : [])
-        .map(Number).filter(j => Number.isInteger(j) && j >= 0 && j < i).slice(0, MAX_INPUTS),
-    }));
+    const list = nodes.slice(0, MAX_NODES).map((n, i) => ({ n, i }))
+      .filter(({ n }) => n && this.types[n.type]);
+    // stable sort by kind, remembering where each node moved to
+    list.sort((a, b) => (KIND_RANK[this._kindOf(a.n)] - KIND_RANK[this._kindOf(b.n)]) || (a.i - b.i));
+    const moved = new Map(list.map(({ i }, to) => [i, to]));
+    return list.map(({ n }, i) => {
+      const info = this.types[n.type];
+      const inputs = (Array.isArray(n.inputs) ? n.inputs : [])
+        .map(j => moved.get(Number(j)))
+        .filter(j => j !== undefined && j < i && this._kindOf(list[j].n) !== 'Output')
+        .slice(0, Math.min(MAX_INPUTS, info.inputs.length));
+      return {
+        type: n.type,
+        p1: Number.isFinite(+n.p1) ? +n.p1 : 0,
+        p2: Number.isFinite(+n.p2) ? +n.p2 : 1,
+        inputs,
+      };
+    });
   }
 
   _saveNodes() {
@@ -473,94 +493,38 @@ export default class AxonPanel extends Panel {
     this.applyToEngine();
     const ok = await this.editor.vortexPort.setBehaviours(this.editor.vortexLib, this.editor.vortex);
     if (notify) {
-      if (ok) Notification.success('Sent behaviours to the Axon');
-      else Notification.failure('Failed to send behaviours');
+      if (ok) Notification.success('Sent the behaviour to the Axon');
+      else Notification.failure('Failed to send the behaviour');
     }
   }
 
-  // --------------------------------------------------------------- node list
+  // ------------------------------------------------------------ editing
 
-  _nodeName(i) {
-    return `#${i + 1} ${NODE_TYPE_BY_KEY[this.nodes[i].type].label}`;
-  }
-
-  renderNodes() {
-    const list = this.panel.querySelector('#axonNodeList');
-    list.innerHTML = '';
-    if (!this.nodes.length) {
-      list.innerHTML = '<div class="axon-empty">No behaviours, the modes play as they are. Pick a preset or add a node.</div>';
+  // add a node of a type at the end of its kind's lane, wiring its first input
+  // to the nearest node above it so a new node does something straight away
+  _addNode(typeKey) {
+    if (this.nodes.length >= MAX_NODES) {
+      Notification.failure(`The Axon holds at most ${MAX_NODES} nodes`);
       return;
     }
-    const groups = ['Input', 'Modifier', 'Output'];
-    const typeOptions = groups.map(g => `<optgroup label="${g}s">${NODE_TYPES.filter(t => t.group === g)
-      .map(t => `<option value="${t.key}">${t.label}</option>`).join('')}</optgroup>`).join('');
-
-    this.nodes.forEach((n, i) => {
-      const type = NODE_TYPE_BY_KEY[n.type];
-      const row = document.createElement('div');
-      row.className = `axon-node axon-kind-${type.group.toLowerCase()}`;
-      row.innerHTML = `
-        <div class="axon-node-head">
-          <span class="axon-node-index">#${i + 1}</span>
-          <select class="axon-node-type">${typeOptions}</select>
-          <button class="axon-node-delete" title="Remove this node"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <div class="axon-node-body"></div>
-      `;
-      const typeSelect = row.querySelector('.axon-node-type');
-      typeSelect.value = n.type;
-      typeSelect.addEventListener('change', () => {
-        n.type = typeSelect.value;
-        const t = NODE_TYPE_BY_KEY[n.type];
-        n.inputs = n.inputs.slice(0, t.inputs.length);
-        this._nodesChanged();
-      });
-      typeSelect.addEventListener('focus', () => this._showHelp(n.type));
-      row.addEventListener('mouseenter', () => this._showHelp(n.type));
-      row.querySelector('.axon-node-delete').addEventListener('click', () => this._deleteNode(i));
-
-      const body = row.querySelector('.axon-node-body');
-      // input slots, each picks an earlier node
-      type.inputs.forEach((slot, s) => {
-        const optional = slot.endsWith('?');
-        const label = slot.replace('?', '');
-        const wrap = document.createElement('label');
-        wrap.className = 'axon-node-field';
-        const options = [`<option value="">${optional ? '(none)' : '(pick)'}</option>`]
-          .concat(this.nodes.slice(0, i).map((_, j) => `<option value="${j}">${this._nodeName(j)}</option>`));
-        wrap.innerHTML = `<span>${label}</span><select class="axon-node-input">${options.join('')}</select>`;
-        const sel = wrap.querySelector('select');
-        sel.value = n.inputs[s] !== undefined ? String(n.inputs[s]) : '';
-        if (i === 0) sel.disabled = true;
-        sel.addEventListener('change', () => {
-          const inputs = type.inputs.map((_, k) => n.inputs[k]);
-          inputs[s] = sel.value === '' ? undefined : parseInt(sel.value);
-          // the engine fills slots in order, so drop gaps
-          n.inputs = inputs.filter(v => v !== undefined);
-          this._nodesChanged();
-        });
-        body.appendChild(wrap);
-      });
-      // params
-      (type.params || []).forEach((label, p) => {
-        const key = p === 0 ? 'p1' : 'p2';
-        const wrap = document.createElement('label');
-        wrap.className = 'axon-node-field';
-        wrap.innerHTML = `<span>${label}</span><input type="number" step="0.01" class="axon-node-param">`;
-        const input = wrap.querySelector('input');
-        input.value = n[key];
-        input.addEventListener('change', () => {
-          const v = parseFloat(input.value);
-          n[key] = Number.isFinite(v) ? v : 0;
-          input.value = n[key];
-          this._nodesChanged(false);
-        });
-        body.appendChild(wrap);
-      });
-      const missing = type.inputs.filter(s => !s.endsWith('?')).length > n.inputs.length;
-      if (missing) row.classList.add('axon-node-incomplete');
-      list.appendChild(row);
-    });
+    const info = this.types[typeKey];
+    const rank = KIND_RANK[info.kind];
+    let at = this.nodes.findIndex(n => KIND_RANK[this._kindOf(n)] > rank);
+    if (at < 0) at = this.nodes.length;
+    // everything after the new node moves down one
+    this.nodes.forEach(n => { n.inputs = n.inputs.map(j => (j >= at ? j + 1 : j)); });
+    const p = info.params;
+    const added = node(typeKey, p[0] ? p[0].default : 0, p[1] ? p[1].default : 1, []);
+    if (info.inputs.length) {
+      for (let j = at - 1; j >= 0; j--) {
+        if (this._kindOf(this.nodes[j]) !== 'Output') {
+          added.inputs.push(j);
+          break;
+        }
+      }
+    }
+    this.nodes.splice(at, 0, added);
+    this._nodesChanged();
   }
 
   _deleteNode(index) {
@@ -572,13 +536,325 @@ export default class AxonPanel extends Panel {
     this._nodesChanged();
   }
 
-  _showHelp(typeKey) {
-    const t = NODE_TYPE_BY_KEY[typeKey];
-    const help = this.panel.querySelector('#axonNodeHelp');
-    let text = t.help || '';
-    if (t.group === 'Output') {
-      text += '. Amount = (In - Start) × Gain, kept within 0 to 1, times Scale if connected';
+  // ------------------------------------------------------------ rendering
+
+  _nodeName(i) {
+    return `#${i + 1} ${this.types[this.nodes[i].type].name}`;
+  }
+
+  // the indexes of the nodes that read from node i
+  _readersOf(i) {
+    const readers = [];
+    this.nodes.forEach((n, k) => { if (n.inputs.includes(i)) readers.push(k); });
+    return readers;
+  }
+
+  renderNodes() {
+    const flow = this.panel.querySelector('#axonFlow');
+    this._hideTip();
+    flow.innerHTML = '';
+    this._valueEls = [];
+    if (!this.supported) return;
+
+    KINDS.forEach((lane, laneIndex) => {
+      if (laneIndex > 0) {
+        const arrow = document.createElement('div');
+        arrow.className = 'axon-flow-arrow';
+        arrow.innerHTML = '<i class="fa-solid fa-arrow-down"></i>';
+        flow.appendChild(arrow);
+      }
+      const section = document.createElement('div');
+      section.className = `axon-lane axon-kind-${lane.kind.toLowerCase()}`;
+      section.innerHTML = `
+        <div class="axon-lane-head">
+          <span class="axon-lane-title"><i class="fa-solid ${lane.icon}"></i> ${lane.title}</span>
+          <span class="axon-lane-about">${lane.about}</span>
+        </div>
+        <div class="axon-lane-nodes"></div>
+        <button class="axon-lane-add" title="Add ${lane.kind.toLowerCase()} node"><i class="fa-solid fa-plus"></i> Add ${lane.kind.toLowerCase()}</button>
+      `;
+      const list = section.querySelector('.axon-lane-nodes');
+      const indexes = this.nodes.map((n, i) => i).filter(i => this._kindOf(this.nodes[i]) === lane.kind);
+      if (!indexes.length) {
+        const empty = document.createElement('div');
+        empty.className = 'axon-empty';
+        empty.textContent = {
+          Input: 'Nothing to react to yet, add an input such as Motion (smooth).',
+          Modifier: 'None, inputs go straight to the outputs.',
+          Output: 'Nothing changes the leds yet, add an output such as Brightness.',
+        }[lane.kind];
+        list.appendChild(empty);
+      }
+      indexes.forEach(i => list.appendChild(this._renderNode(i)));
+      section.querySelector('.axon-lane-add').addEventListener('click', (e) => {
+        e.stopPropagation();
+        this._showTypeMenu(e.currentTarget, lane.kind);
+      });
+      flow.appendChild(section);
+    });
+    this._updateLiveValues();
+  }
+
+  _renderNode(i) {
+    const n = this.nodes[i];
+    const info = this.types[n.type];
+    const kind = info.kind;
+    const card = document.createElement('div');
+    card.className = `axon-node axon-kind-${kind.toLowerCase()}`;
+    card.dataset.index = i;
+
+    const typeOptions = this.typeList.filter(t => t.kind === kind).map(t =>
+      `<option value="${t.key}"${t.usable ? '' : ' disabled'}>${escapeHtml(t.name)}${t.usable ? '' : ' (not working)'}</option>`).join('');
+    card.innerHTML = `
+      <div class="axon-node-head">
+        <span class="axon-node-index">#${i + 1}</span>
+        <select class="axon-node-type">${typeOptions}</select>
+        <span class="axon-node-value"><span class="axon-node-value-bar"></span><span class="axon-node-value-text">0</span></span>
+        <button class="axon-node-delete" title="Remove this node"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="axon-node-summary"></div>
+      <div class="axon-node-body"></div>
+      <div class="axon-node-feeds"></div>
+    `;
+    card.querySelector('.axon-node-summary').textContent = info.summary;
+    this._setTip(card.querySelector('.axon-node-summary'), info.name, info.details, `Gives ${info.range}`);
+    this._setTip(card.querySelector('.axon-node-value'), 'Live value',
+      kind === 'Output'
+        ? 'How much of the effect is being applied right now, from 0 (none) to 1 (full)'
+        : 'What this node gives right now, move the Axon above to watch it change');
+
+    const typeSelect = card.querySelector('.axon-node-type');
+    typeSelect.value = n.type;
+    this._setTip(typeSelect, info.name, info.details, `Gives ${info.range}`);
+    typeSelect.addEventListener('change', () => {
+      n.type = typeSelect.value;
+      const t = this.types[n.type];
+      n.inputs = n.inputs.slice(0, t.inputs.length);
+      // params mean something else to the new type, start from its defaults
+      n.p1 = t.params[0] ? t.params[0].default : 0;
+      n.p2 = t.params[1] ? t.params[1].default : 1;
+      this._nodesChanged();
+    });
+    card.querySelector('.axon-node-delete').addEventListener('click', () => this._deleteNode(i));
+
+    const body = card.querySelector('.axon-node-body');
+    // input slots, each reads from an earlier node that gives a value
+    info.inputs.forEach((slot, s) => {
+      const wrap = document.createElement('label');
+      wrap.className = 'axon-node-field';
+      const sources = this.nodes.slice(0, i).map((m, j) => j).filter(j => this._kindOf(this.nodes[j]) !== 'Output');
+      const options = [`<option value="">${slot.optional ? '(none)' : '(pick a node)'}</option>`]
+        .concat(sources.map(j => `<option value="${j}">${escapeHtml(this._nodeName(j))}</option>`));
+      wrap.innerHTML = `<span class="axon-field-name"><i class="fa-solid fa-arrow-right-to-bracket"></i> ${escapeHtml(slot.name)}</span><select class="axon-node-source">${options.join('')}</select>`;
+      const sel = wrap.querySelector('select');
+      sel.value = n.inputs[s] !== undefined ? String(n.inputs[s]) : '';
+      if (!sources.length) sel.disabled = true;
+      if (!slot.optional && n.inputs[s] === undefined) wrap.classList.add('axon-field-missing');
+      this._setTip(wrap, `${slot.name}${slot.optional ? ' (optional)' : ''}`, slot.help,
+        'Pick the node this reads its value from');
+      sel.addEventListener('change', () => {
+        const inputs = info.inputs.map((_, k) => n.inputs[k]);
+        inputs[s] = sel.value === '' ? undefined : parseInt(sel.value);
+        // the engine fills slots in order, so drop gaps
+        n.inputs = inputs.filter(v => v !== undefined);
+        this._nodesChanged();
+      });
+      body.appendChild(wrap);
+    });
+    // params
+    info.params.forEach((param, p) => {
+      const key = p === 0 ? 'p1' : 'p2';
+      const wrap = document.createElement('label');
+      wrap.className = 'axon-node-field';
+      wrap.innerHTML = `<span class="axon-field-name">${escapeHtml(param.name)}</span><input type="number" step="0.01" class="axon-node-param">`;
+      const input = wrap.querySelector('input');
+      input.value = n[key];
+      this._setTip(wrap, param.name, param.help, `Starts at ${param.default}`);
+      input.addEventListener('change', () => {
+        const v = parseFloat(input.value);
+        n[key] = Number.isFinite(v) ? v : 0;
+        input.value = n[key];
+        this._nodesChanged(false);
+      });
+      body.appendChild(wrap);
+    });
+
+    // where its value goes
+    const feeds = card.querySelector('.axon-node-feeds');
+    const missing = info.inputs.filter(s => !s.optional).length > n.inputs.length;
+    if (kind === 'Output') {
+      if (missing) {
+        feeds.textContent = 'Pick a node for its Amount or it does nothing';
+        feeds.classList.add('axon-feeds-warning');
+      } else {
+        feeds.innerHTML = '<i class="fa-solid fa-lightbulb"></i> Changes the leds';
+      }
+    } else {
+      const readers = this._readersOf(i);
+      if (missing) {
+        feeds.textContent = 'Needs its inputs picked or it gives 0';
+        feeds.classList.add('axon-feeds-warning');
+      } else if (!readers.length) {
+        feeds.textContent = 'Not used yet, pick it as the input of a node below';
+        feeds.classList.add('axon-feeds-unused');
+      } else {
+        feeds.innerHTML = `<i class="fa-solid fa-arrow-down"></i> Feeds ${readers.map(k => escapeHtml(this._nodeName(k))).join(', ')}`;
+      }
     }
-    help.textContent = text ? `${t.label}: ${text}` : '';
+    if (missing) card.classList.add('axon-node-incomplete');
+
+    // highlight what it reads from and what reads it
+    card.addEventListener('mouseenter', () => this._highlight(i, true));
+    card.addEventListener('mouseleave', () => this._highlight(i, false));
+
+    this._valueEls[i] = {
+      text: card.querySelector('.axon-node-value-text'),
+      bar: card.querySelector('.axon-node-value-bar'),
+      unit: kind === 'Output' || /^0 (to|or) 1$/.test(info.range),
+    };
+    return card;
+  }
+
+  _highlight(i, on) {
+    const related = new Set([...this.nodes[i].inputs, ...this._readersOf(i)]);
+    this.panel.querySelectorAll('.axon-node').forEach(card => {
+      const k = parseInt(card.dataset.index);
+      card.classList.toggle('axon-node-focus', on && k === i);
+      card.classList.toggle('axon-node-related', on && related.has(k));
+      card.classList.toggle('axon-node-dim', on && k !== i && !related.has(k));
+    });
+  }
+
+  // live values from the engine so you can watch the signal go through
+  _updateLiveValues() {
+    if (!this.active || !this._valueEls) return;
+    const vortex = this.editor.vortex;
+    if (typeof vortex.behaviourNodeValue !== 'function') return;
+    this._valueEls.forEach((el, i) => {
+      if (!el) return;
+      const v = vortex.behaviourNodeValue(i);
+      const a = Math.abs(v);
+      el.text.textContent = a >= 100 ? Math.round(v)
+        : a >= 10 ? v.toFixed(1)
+          : (a >= 0.001 && a < 0.01) ? v.toPrecision(1) : v.toFixed(2);
+      el.bar.style.width = el.unit ? `${Math.max(0, Math.min(1, v)) * 100}%` : '0';
+    });
+  }
+
+  // ------------------------------------------------------------ menus
+
+  _closeMenu() {
+    if (this._menu) {
+      this._menu.remove();
+      this._menu = null;
+    }
+  }
+
+  // a popup list under a button, items are { title, about, disabled, onPick }
+  _openMenu(anchor, heading, items) {
+    this._closeMenu();
+    this._hideTip();
+    const menu = document.createElement('div');
+    menu.className = 'axon-menu';
+    menu.innerHTML = `<div class="axon-menu-heading">${escapeHtml(heading)}</div>`;
+    items.forEach(item => {
+      const row = document.createElement('button');
+      row.className = 'axon-menu-item';
+      row.disabled = !!item.disabled;
+      row.innerHTML = `<span class="axon-menu-title">${escapeHtml(item.title)}</span><span class="axon-menu-about">${escapeHtml(item.about)}</span>`;
+      row.addEventListener('click', () => {
+        this._closeMenu();
+        item.onPick();
+      });
+      menu.appendChild(row);
+    });
+    document.body.appendChild(menu);
+    const r = anchor.getBoundingClientRect();
+    const w = Math.min(300, window.innerWidth - 16);
+    menu.style.width = `${w}px`;
+    menu.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - w - 8))}px`;
+    const below = window.innerHeight - r.bottom;
+    menu.style.maxHeight = `${Math.max(160, Math.max(below, r.top) - 16)}px`;
+    if (below >= 220 || below >= r.top) {
+      menu.style.top = `${r.bottom + 4}px`;
+    } else {
+      menu.style.bottom = `${window.innerHeight - r.top + 4}px`;
+    }
+    this._menu = menu;
+  }
+
+  _showTypeMenu(anchor, kind) {
+    const items = this.typeList.filter(t => t.kind === kind).map(t => ({
+      title: t.name,
+      about: t.usable ? t.summary : `Not working: ${t.unusableReason}`,
+      disabled: !t.usable,
+      onPick: () => this._addNode(t.key),
+    }));
+    this._openMenu(anchor, `Add ${kind.toLowerCase()}`, items);
+  }
+
+  // a short picture of a preset, like "Motion (smooth) → Brightness"
+  _presetFlow(preset) {
+    const names = (kind) => preset.nodes.filter(n => this.types[n.type]?.kind === kind)
+      .map(n => this.types[n.type].name);
+    const parts = [];
+    const ins = [...new Set(names('Input'))];
+    if (ins.length) parts.push(ins.join(' + '));
+    parts.push(...names('Modifier'));
+    parts.push(...names('Output'));
+    return parts.join(' → ');
+  }
+
+  _showPresetMenu(anchor) {
+    const items = PRESETS.map(p => ({
+      title: p.name,
+      about: `${p.about}\n${this._presetFlow(p)}`,
+      onPick: () => {
+        this.nodes = structuredClone(p.nodes);
+        this._nodesChanged();
+        Notification.success(`Loaded ${p.name}`);
+      },
+    }));
+    this._openMenu(anchor, 'Load a preset (replaces the nodes below)', items);
+  }
+
+  // ------------------------------------------------------------ tooltips
+
+  _createTooltip() {
+    this._tip = document.createElement('div');
+    this._tip.className = 'axon-tip';
+    this._tip.style.display = 'none';
+    document.body.appendChild(this._tip);
+  }
+
+  _setTip(el, title, text, foot) {
+    // a short wait so moving the mouse across the panel doesn't flash tips
+    const show = (e) => {
+      clearTimeout(this._tipTimer);
+      this._tipTimer = setTimeout(() => showNow(), e.type === 'focusin' ? 0 : 350);
+    };
+    const showNow = () => {
+      if (this._menu || !el.isConnected) return;
+      this._tip.innerHTML = `<div class="axon-tip-title">${escapeHtml(title)}</div>`
+        + `<div class="axon-tip-text">${escapeHtml(text || '')}</div>`
+        + (foot ? `<div class="axon-tip-foot">${escapeHtml(foot)}</div>` : '');
+      this._tip.style.display = 'block';
+      const r = el.getBoundingClientRect();
+      const t = this._tip.getBoundingClientRect();
+      const left = Math.max(8, Math.min(r.left, window.innerWidth - t.width - 8));
+      let top = r.bottom + 6;
+      if (top + t.height > window.innerHeight - 8) top = Math.max(8, r.top - t.height - 6);
+      this._tip.style.left = `${left}px`;
+      this._tip.style.top = `${top}px`;
+    };
+    el.addEventListener('mouseenter', show);
+    el.addEventListener('focusin', show);
+    el.addEventListener('mouseleave', () => this._hideTip());
+    el.addEventListener('focusout', () => this._hideTip());
+  }
+
+  _hideTip() {
+    clearTimeout(this._tipTimer);
+    if (this._tip) this._tip.style.display = 'none';
   }
 }
