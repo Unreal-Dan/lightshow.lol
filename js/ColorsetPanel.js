@@ -704,6 +704,12 @@ export default class ColorsetPanel extends Panel {
       return;
     }
     let set = cur.getColorset(this.getMainSelectedLed());
+    // The picker can stay open while colors are deleted. Out-of-range writes append.
+    if (index >= set.numColors()) {
+      index = Math.max(0, set.numColors() - 1);
+      this.editor.colorPickerPanel.selectedIndex = index;
+    }
+    this.selectedColorIndex = index;
     let col = new this.lightshow.vortexLib.RGBColor(r, g, b);
     set.set(index, col);
     this.getTargetLeds().forEach(led => {
